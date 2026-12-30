@@ -1,4 +1,9 @@
 import { computeScoresAndRankings } from "./scoring";
+import {
+  SHUANGXI_BRIEF,
+  SHUANGXI_PROJECT_META,
+  SHUANGXI_WALKTHROUGH_ID,
+} from "./shuangxiCase";
 import type { DatabaseState, Project, RuleVersion, UserAccount } from "./types";
 
 export const DEMO_USERS: UserAccount[] = [
@@ -1587,17 +1592,16 @@ export function createSeededProject(): Project {
 
 export function createWalkthroughProject(): Project {
   const now = new Date().toISOString();
-  const projectId = "proj_walkthrough_yuzu";
-  const briefId = "brief_yuzu_v1";
-  const cv1Id = "cv_yuzu_s1_v1";
-  const cv2Id = "cv_yuzu_s2_v1";
+  const projectId = SHUANGXI_WALKTHROUGH_ID;
+  const briefId = "brief_shuangxi_v1";
+  const cv1Id = "cv_shuangxi_s1_v1";
+  const cv2Id = "cv_shuangxi_s2_v1";
 
   return {
     id: projectId,
-    name: "双喜·春天 (Spring) 72mm 女士香烟包装",
+    name: SHUANGXI_PROJECT_META.title,
     projectKind: "walkthrough",
-    description:
-      "双喜·春天 72mm 女士香烟硬盒包装全流程体验：20–40 岁女士客群、正面 55×75mm 侧面 11.5mm、35% 警语区合规红线、对标南京系列。",
+    description: SHUANGXI_PROJECT_META.description,
     status: "in_progress",
     activeBriefVersionId: briefId,
     activeStage1CanvasId: cv1Id,
@@ -1645,13 +1649,13 @@ export function createWalkthroughProject(): Project {
         status: "ai_draft",
         rawSourceText: "",
         visualSpec: {
-          whiteModelImageUrl: "/demo/shuangxi-white-model.png",
-          whiteModelCaption: "72mm 女士香烟硬盒白模（正面 55×75mm，侧面 11.5mm）",
-          noticeTitle: "注意事项",
-          noticeSummary: "警语区面积占正面和背面面积的 35%",
-          noticeImageUrl: "/demo/shuangxi-notice-guide.png",
-          designElementsTitle: "03 双喜设计元素 / Design elements",
-          designElementsImageUrl: "/demo/shuangxi-design-elements.png",
+          whiteModelImageUrl: SHUANGXI_BRIEF.visualSpec.whiteModelImageUrl,
+          whiteModelCaption: SHUANGXI_BRIEF.visualSpec.whiteModelCaption,
+          noticeTitle: SHUANGXI_BRIEF.visualSpec.noticeTitle,
+          noticeSummary: SHUANGXI_BRIEF.visualSpec.noticeSummary,
+          noticeImageUrl: SHUANGXI_BRIEF.visualSpec.noticeImageUrl,
+          designElementsTitle: SHUANGXI_BRIEF.visualSpec.designElementsTitle,
+          designElementsImageUrl: SHUANGXI_BRIEF.visualSpec.designElementsImageUrl,
           fields: {
             category: "",
             audience: "",
@@ -1664,10 +1668,10 @@ export function createWalkthroughProject(): Project {
         items: [],
         gaps: [
           {
-            id: "gap_yuzu_init",
-            title: "第一步：录入客户文字需求与参考资料",
+            id: "gap_shuangxi_init",
+            title: "第一步：录入客户需求并整理约束",
             description:
-              "在右侧「① 客户需求输入」填入 72mm 女士香烟需求（或点「填入示例」/ Alt+F）后，手动点击「AI 识别归纳」。",
+              "点画布 Brief 卡后，在右侧录入客户需求（或点「使用当前案例示例」/ Alt+F），再点击「整理为需求草稿」查看需求拆解与待补资料。",
             severity: "missing",
             resolved: false,
           },
@@ -1702,16 +1706,16 @@ export function createWalkthroughProject(): Project {
         projectId,
         stage: "stage1",
         versionNumber: 1,
-        name: "阶段一画布 V1（演练起步）",
+        name: "阶段一画布 V1（需求起步）",
         status: "draft",
         groups: [
-          { id: "grp_brief", title: "1. 包装 Brief 卡与调研资料", x: 30, y: 64, w: 990, h: 495, color: "#EEF3F7" },
-          { id: "grp_concept", title: "2. 概念构思与首次内部评审", x: 1054, y: 64, w: 360, h: 495, color: "#F5F2EA" },
-          { id: "grp_visual", title: "3. 视觉参考自动识别与转译", x: 1448, y: 64, w: 720, h: 495, color: "#EDF4F0" },
-          { id: "grp_options", title: "4. 外部创作任务与候选初筛", x: 30, y: 590, w: 2138, h: 410, color: "#F4F1F7" },
+          { id: "grp_brief", title: "1. 客户需求与调研资料", x: 30, y: 64, w: 990, h: 660, color: "#EEF3F7" },
+          { id: "grp_concept", title: "2. 概念生成与内部评审", x: 1054, y: 64, w: 360, h: 660, color: "#F5F2EA" },
+          { id: "grp_visual", title: "3. 视觉参考与元素提取", x: 1448, y: 64, w: 720, h: 660, color: "#EDF4F0" },
+          { id: "grp_options", title: "4. 创作任务与候选方案", x: 30, y: 755, w: 2138, h: 420, color: "#F4F1F7" },
         ],
         nodes: [
-          { id: "n_yuzu_brief", cardType: "brief", entityId: briefId, x: 54, y: 108, w: 620, groupId: "grp_brief" },
+          { id: "n_shuangxi_brief", cardType: "brief", entityId: briefId, x: 54, y: 108, w: 620, groupId: "grp_brief" },
         ],
         edges: [],
         createdBy: "u_designer",
@@ -1723,14 +1727,14 @@ export function createWalkthroughProject(): Project {
         projectId,
         stage: "stage2",
         versionNumber: 1,
-        name: "阶段二画布 V1（待移交候选）",
+        name: "阶段二画布 V1（待提交方案）",
         status: "draft",
         groups: [
-          { id: "grp_s2_ctx", title: "已授权评审依据（共享快照）", x: 30, y: 64, w: 1090, h: 175, color: "#EEF3F7" },
-          { id: "grp_s2_cand", title: "候选方案与图片下方评分卡", x: 30, y: 260, w: 1090, h: 610, color: "#FAF8F3" },
+          { id: "grp_s2_ctx", title: "已授权评审依据", x: 30, y: 64, w: 1090, h: 175, color: "#EEF3F7" },
+          { id: "grp_s2_cand", title: "候选方案与评分卡", x: 30, y: 260, w: 1090, h: 620, color: "#FAF8F3" },
         ],
         nodes: [
-          { id: "n2_yuzu_brief", cardType: "brief", entityId: briefId, x: 54, y: 106, w: 330, collapsed: true, groupId: "grp_s2_ctx" },
+          { id: "n2_shuangxi_brief", cardType: "brief", entityId: briefId, x: 54, y: 106, w: 330, collapsed: true, groupId: "grp_s2_ctx" },
         ],
         edges: [],
         createdBy: "u_designer",

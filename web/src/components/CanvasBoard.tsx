@@ -38,6 +38,7 @@ import {
   ROLE_PIN_STYLE,
   type CommentFilterState,
 } from "@/lib/commentFilters";
+import { getShuangxiSampleComment, isShuangxiWalkthroughProject } from "@/lib/shuangxiCase";
 import type {
   CanvasEdge,
   CanvasGroup,
@@ -1652,14 +1653,24 @@ export function CanvasBoard({
   };
 
   // In-place Draft Composer Popover right next to the newly dropped pin!
-  const sampleCommentForPin =
-    project.projectKind === "walkthrough"
-      ? stage === "stage1"
-        ? "CCD 相机拟物与甜酷粉银质感很有 20–40 岁女性社交打卡记忆点，建议下一步把贴纸元素精简聚焦并核对 35% 警语区对比度。"
-        : "CCD 相机创意的社交传播力很强！建议 V2 去掉杂乱的蛋糕、口红等小贴纸，把镜头居中并放大「SHUANGXI」字标，同时提高底部 35% 警语区文字清晰度。"
-      : stage === "stage1"
-        ? "这里的视觉留白与主色调比例不错，建议在正式打样前补充明确腰封字号与环保棉纸克重。"
-        : "整体清透质感很好！建议下一版放大腰封上的品名与「3分钟冰萃·0糖」卖点胶囊，并明确单材质可回收内托结构。";
+  const getSampleCommentForDraftPin = () => {
+    if (isShuangxiWalkthroughProject(project)) {
+      const targetOpt = draftPin?.optionId
+        ? project.options.find((o) => o.id === draftPin.optionId)
+        : undefined;
+      return getShuangxiSampleComment({
+        stage,
+        userRole,
+        visibility: userRole === "client" ? "shared" : draftVisibility,
+        option: targetOpt,
+        optionCode: targetOpt?.code,
+        optionName: targetOpt?.name || draftPin?.targetLabel,
+      });
+    }
+    return stage === "stage1"
+      ? "这里的视觉留白与主色调比例不错，建议在正式打样前补充明确腰封字号与环保棉纸克重。"
+      : "整体清透质感很好！建议下一版放大腰封上的品名与「3分钟冰萃·0糖」卖点胶囊，并明确单材质可回收内托结构。";
+  };
 
   const renderDraftComposer = (stylePos: React.CSSProperties) => {
     if (!draftPin) return null;
@@ -1707,7 +1718,7 @@ export function CanvasBoard({
             <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
-                onClick={() => setDraftCommentText(sampleCommentForPin)}
+                onClick={() => setDraftCommentText(getSampleCommentForDraftPin())}
                 title="填入当前案例示例评论，需手动点击发布"
                 className="inline-flex items-center gap-0.5 rounded-md border border-[#B9D2C1] bg-[#EDF5F1] px-1.5 py-0.5 text-[10px] font-medium text-[#285C50] hover:bg-[#DCECE4]"
               >
@@ -1732,7 +1743,7 @@ export function CanvasBoard({
             onKeyDown={(e) => {
               if (e.altKey && e.key.toLowerCase() === "f") {
                 e.preventDefault();
-                setDraftCommentText(sampleCommentForPin);
+                setDraftCommentText(getSampleCommentForDraftPin());
                 return;
               }
               if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
@@ -2612,8 +2623,19 @@ export function CanvasBoard({
                           : ""}
                       </span>
                     ) : (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">
-                        暂不排名 · 待验证
+                      <span
+                        title={
+                          optionScore.computed.evaluatedWeightCoverage > 0 &&
+                          optionScore.computed.evaluatedWeightCoverage < 100
+                            ? `已评权重小计 ${optionScore.computed.partialContribution}/${optionScore.computed.evaluatedWeightCoverage}（不作百分制总分，暂不排名）`
+                            : "存在待验证项，暂不参与正式排名"
+                        }
+                        className="rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800"
+                      >
+                        {optionScore.computed.evaluatedWeightCoverage > 0 &&
+                        optionScore.computed.evaluatedWeightCoverage < 100
+                          ? `已评 ${optionScore.computed.partialContribution}/${optionScore.computed.evaluatedWeightCoverage} · 暂不排名`
+                          : "暂不排名 · 待验证"}
                       </span>
                     )
                   ) : (
@@ -3042,8 +3064,8 @@ export function CanvasBoard({
                     : grp.title}
                 </div>
 
-                {/* Walkthrough-ONLY quick sample import helpers (STRICTLY hidden in real/custom projects!) */}
-                {project.projectKind === "walkthrough" &&
+                {/* Walkthrough-ONLY quick sample import helpers (STRICTLY hidden in real/custom/legacy projects!) */}
+                {isShuangxiWalkthroughProject(project) &&
                   stage === "stage1" &&
                   userRole !== "client" &&
                   !isReadOnlyCanvas && (() => {
@@ -3057,7 +3079,7 @@ export function CanvasBoard({
                             onQuickAction("quick_import_sample_material");
                           }}
                           className="pointer-events-auto absolute top-2.5 right-3 inline-flex items-center gap-1 rounded-lg border border-[#B9D2C1] bg-[#FFFEFA]/95 px-2.5 py-1 text-[11px] font-medium text-[#285C50] shadow-2xs transition hover:border-[#285C50] hover:bg-[#EDF5F1]"
-                          title="仅体验示例项目可见：一键导入调研资料示例"
+                          title="仅演示项目可见：一键导入品牌元素观察与纸面表现假设"
                         >
                           <Sparkles className="h-3 w-3" />
                           一键导入调研示例
@@ -3080,7 +3102,7 @@ export function CanvasBoard({
                             一键导入概念示例
                           </button>
                           <span className="mt-1.5 text-[10.5px] text-[#7A807C]">
-                            生成概念卡后可在右侧发起首次内部评审
+                            生成「一枚囍字，三种纸上春意」概念卡并发起内部评审
                           </span>
                         </div>
                       );
@@ -3098,10 +3120,10 @@ export function CanvasBoard({
                             className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-[#B9D2C1] bg-[#FFFEFA]/95 px-3.5 py-2 text-xs font-semibold text-[#285C50] shadow-xs transition hover:border-[#285C50] hover:bg-[#EDF5F1]"
                           >
                             <Sparkles className="h-3.5 w-3.5" />
-                            一键导入参考图示例
+                            一键导入 4 份视觉参考
                           </button>
                           <span className="mt-1.5 text-[10.5px] text-[#7A807C]">
-                            导入实拍材质情绪板并自动识别风格热点
+                            导入 01 囍字及春窗 / 叠绢 / 玉兰纸面参考并分析元素
                           </span>
                         </div>
                       );
@@ -3119,10 +3141,10 @@ export function CanvasBoard({
                             className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-[#B9D2C1] bg-[#FFFEFA]/95 px-4 py-2 text-xs font-semibold text-[#285C50] shadow-xs transition hover:border-[#285C50] hover:bg-[#EDF5F1]"
                           >
                             <Sparkles className="h-3.5 w-3.5" />
-                            一键导入 3 套企业方案示例
+                            一键导入 A/B/C 三套首轮方案
                           </button>
                           <span className="mt-1.5 text-[10.5px] text-[#7A807C]">
-                            导入 CCD 相机 / 暗黑猫眼 / 豹纹巧克力候选，可直接框选提交至阶段二评审
+                            导入 A 春窗 / B 叠绢 / C 玉兰首轮 V1 方案，可直接框选提交至阶段二评审
                           </span>
                         </div>
                       );

@@ -18,6 +18,7 @@ import {
   PlayCircle,
   ChevronDown,
   ChevronUp,
+  Loader2,
 } from "lucide-react";
 import { RadarChart } from "./RadarChart";
 import {
@@ -33,6 +34,12 @@ import type {
   RuleVersion,
   Visibility,
 } from "@/lib/types";
+import {
+  evaluateShuangxiEvidence,
+  getShuangxiSampleComment,
+  isShuangxiWalkthroughProject,
+} from "@/lib/shuangxiCase";
+import { evaluateReviewReadiness } from "@/lib/gapUtils";
 
 interface Stage2PanelProps {
   project: Project;
@@ -57,6 +64,7 @@ interface Stage2PanelProps {
   onOpenImportV2: (optionId?: string) => void;
   onStartNewReview: () => void;
   onOpenBriefDetail?: () => void;
+  onSwitchToLead?: () => void;
   questionOptionId?: string | null;
   onClearQuestionOption?: () => void;
 }
@@ -95,6 +103,7 @@ export function Stage2Panel({
   onOpenImportV2,
   onStartNewReview,
   onOpenBriefDetail,
+  onSwitchToLead,
   questionOptionId,
   onClearQuestionOption,
 }: Stage2PanelProps) {
@@ -241,6 +250,33 @@ export function Stage2Panel({
     if (!activeScoreSnapshot) return [];
     return activeScoreSnapshot.results.filter((r) => !r.computed.rankEligible);
   }, [activeScoreSnapshot]);
+
+  // Lookup earlier V1 score for any option so V2 rounds can show direct V1->V2 score deltas
+  const v1ScoreByOptionId = useMemo(() => {
+    const map = new Map<string, { score: number | null; rank: number | null; roundCode: string }>();
+    for (const rev of project.reviewSessions) {
+      const snap = rev.scoreResultSnapshots.find((s) => s.id === rev.activeScoreResultSnapshotId);
+      if (!snap) continue;
+      for (const res of snap.results) {
+        const optSnap = rev.optionSnapshots.find((o) => o.optionId === res.optionId);
+        if (optSnap?.versionLabel === "V1" && !map.has(res.optionId)) {
+          map.set(res.optionId, {
+            score: res.computed.weightedScore,
+            rank: res.computed.rank,
+            roundCode: rev.code,
+          });
+        }
+      }
+    }
+    return map;
+  }, [project.reviewSessions]);
+
+  const reviewReadiness = useMemo(() => evaluateReviewReadiness(project), [project]);
+  const isShuangxi = isShuangxiWalkthroughProject(project);
+  const shuangxiEvidence = useMemo(
+    () => (isShuangxi ? evaluateShuangxiEvidence(project) : null),
+    [isShuangxi, project]
+  );
 
   if (!activeReview) {
     return (
@@ -433,6 +469,12 @@ export function Stage2Panel({
 
               {(editingCriteria || !activeRule.confirmedAt) && isLead && (
                 <div className="mt-2 space-y-1.5 border-t border-[#EAE6DD] pt-2">
+                  {!activeRule.confirmedAt && (
+                    <div className="rounded-lg border border-sky-200 bg-sky-50/80 px-2.5 py-1.5 text-[10.5px] leading-snug text-sky-900">
+                      <span className="font-semibold">下一步：</span>
+                      核对下方 5 项评分维度权重（合计需为 100%），点击「确认并评分」即可启动本轮五维量化评分、雷达图与综合排名。
+                    </div>
+                  )}
                   {criteriaToEdit.map((crit, idx) => (
                     <div
                       key={crit.id}
@@ -475,28 +517,85 @@ export function Stage2Panel({
                       });
                       setEditingCriteria(null);
                     }}
-                    className="w-full rounded-lg bg-[#285C50] py-1.5 text-xs font-medium text-white hover:bg-[#1F4A40] disabled:opacity-45"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#285C50] py-1.5 text-xs font-medium text-white hover:bg-[#1F4A40] disabled:opacity-60"
                   >
-                    {activeRule.confirmedAt ? "应用并重算" : "确认并评分"}
+                    {busy ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        AI 正在看图评估中，请稍候…
+                      </>
+                    ) : activeRule.confirmedAt ? (
+                      "应用并重算"
+                    ) : (
+                      "确认并评分"
+                    )}
                   </button>
                 </div>
               )}
 
               {!isLead && (viewingWeights || !activeRule.confirmedAt) && (
-                <div className="mt-2 flex flex-wrap gap-1.5 border-t border-[#EAE6DD] pt-2 text-[10.5px] text-[#5B625E]">
-                  {activeRule.criteria.map((c) => (
-                    <span
-                      key={c.id}
-                      className="rounded border border-[#E5E1D8] bg-white px-1.5 py-0.5"
-                    >
-                      {c.name} {c.weight}%
-                    </span>
-                  ))}
+                <div className="mt-2 space-y-2 border-t border-[#EAE6DD] pt-2 text-[10.5px] text-[#5B625E]">
+                  {!activeRule.confirmedAt && activeReview.status !== "closed" && (
+                    <div className="space-y-1.5 rounded-lg border border-sky-200 bg-sky-50/85 p-2 text-[10.5px] text-sky-950">
+                      <div className="font-semibold">
+                        下一步：需由项目负责人确认评分标准后启动本轮评分
+                      </div>
+                      <p className="leading-snug text-sky-900/85">
+                        {onSwitchToLead
+                          ? "点击下方按钮切换为「项目负责人 · 周明远」视角，核对权重后点「确认并评分」即可生成完整五维评分与排名。"
+                          : "请联系「项目负责人 · 周明远」确认下方 5 项维度权重并启动评分。"}
+                      </p>
+                      {onSwitchToLead && (
+                        <button
+                          type="button"
+                          onClick={onSwitchToLead}
+                          className="w-full rounded-lg bg-[#285C50] py-1.5 text-[11px] font-semibold text-white hover:bg-[#1F4A40]"
+                        >
+                          切换为负责人视角并确认评分标准 →
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeRule.criteria.map((c) => (
+                      <span
+                        key={c.id}
+                        className="rounded border border-[#E5E1D8] bg-white px-1.5 py-0.5"
+                      >
+                        {c.name} {c.weight}%
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
+
+              {/* Same-rule V2 re-evaluation quick start when rule is already confirmed but this round has no score yet */}
+              {activeRule.confirmedAt &&
+                !activeScoreSnapshot &&
+                activeReview.status !== "closed" &&
+                canEdit && (
+                  <div className="mt-2 space-y-1.5 border-t border-[#EAE6DD] pt-2">
+                    <div className="text-[10.5px] text-[#3C423F]">
+                      已复用已确认评分规则 <span className="font-semibold">{activeRule.code}</span>，可直接启动本轮同规则复评以生成 V2 与 V1 对比。
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        onAction("rescore_session", {
+                          reviewSessionId: activeReview.id,
+                          reason: `${activeReview.code} 复用锁定规则 ${activeRule.code} 执行同规则复评`,
+                        })
+                      }
+                      className="w-full rounded-lg bg-[#285C50] py-1.5 text-xs font-semibold text-white hover:bg-[#1F4A40] disabled:opacity-45"
+                    >
+                      {busy ? "正在评分…" : `使用规则 ${activeRule.code} 立即开始复评评分`}
+                    </button>
+                  </div>
+                )}
             </div>
 
-            {/* Collapsible 1-line Info Gap Strip — dynamically separates current-round unranked options vs project gaps (#25) */}
+            {/* Readiness & Blocking vs Supplementary Info Gap Strip */}
             {(() => {
               const unrankedInRound = ineligibleResults
                 .map((r) => ({
@@ -504,37 +603,127 @@ export function Stage2Panel({
                   snap: activeReview.optionSnapshots.find((s) => s.optionId === r.optionId),
                 }))
                 .filter((x) => Boolean(x.snap));
-              const hasGaps = activeRule.infoGaps.length > 0;
-              if (unrankedInRound.length === 0 && !hasGaps) return null;
+
+              // Synchronize with live Brief blocking gaps so supplemented items disappear immediately!
+              const blockingGapTitles =
+                reviewReadiness.blockingGaps.length > 0
+                  ? reviewReadiness.blockingGaps.map((g) => g.title)
+                  : activeReview.status === "closed"
+                    ? activeRule.infoGaps
+                    : [];
+              const supplementaryGaps = reviewReadiness.supplementaryGaps;
+              const missingShuangxiSimEvidence = Boolean(
+                isShuangxi &&
+                  canEdit &&
+                  activeReview.status !== "closed" &&
+                  (blockingGapTitles.length > 0 ||
+                    !shuangxiEvidence?.hasMarketEvidence ||
+                    !shuangxiEvidence?.hasProductionEvidence)
+              );
+              const isAllReady =
+                unrankedInRound.length === 0 &&
+                blockingGapTitles.length === 0 &&
+                !missingShuangxiSimEvidence;
+
+              if (isAllReady) {
+                return (
+                  <div className="rounded-xl border border-emerald-200/90 bg-emerald-50/75 px-2.5 py-1.5 text-[10.5px] text-emerald-900">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 font-semibold">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                        资料已满足本轮评审要求
+                      </span>
+                      {supplementaryGaps.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowInfoGaps((v) => !v)}
+                          className="inline-flex shrink-0 items-center gap-0.5 text-[10px] text-emerald-800 hover:underline"
+                        >
+                          补充参考 ({supplementaryGaps.length})
+                          {showInfoGaps ? (
+                            <ChevronUp className="h-3 w-3" />
+                          ) : (
+                            <ChevronDown className="h-3 w-3" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+                    {showInfoGaps && supplementaryGaps.length > 0 && (
+                      <div className="mt-1.5 space-y-1 border-t border-emerald-200/60 pt-1.5 text-[10px] leading-snug text-emerald-950/85">
+                        <div className="font-medium">以下为补充参考资料（不影响本轮五维评分与排名）：</div>
+                        {supplementaryGaps.map((g) => (
+                          <div key={g.id}>• {g.title}</div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
 
               const unrankedNames = unrankedInRound
                 .map((x) => `方案 ${x.snap!.optionCode}`)
                 .join("、");
+              const missingExtraCount =
+                (isShuangxi && !shuangxiEvidence?.hasMarketEvidence ? 1 : 0) +
+                (isShuangxi && !shuangxiEvidence?.hasProductionEvidence ? 1 : 0);
+              const totalBlockingCount = blockingGapTitles.length || missingExtraCount;
               const summaryText =
                 unrankedInRound.length > 0
-                  ? `${unrankedNames} 缺验证资料暂不排名${hasGaps ? ` · ${activeRule.infoGaps.length} 项待补` : ""}`
-                  : `项目需求有 ${activeRule.infoGaps.length} 项待补信息`;
+                  ? `${unrankedNames} 缺必要验证资料暂不排名${totalBlockingCount > 0 ? ` · ${totalBlockingCount} 项必要待补` : ""}`
+                  : blockingGapTitles.length > 0
+                    ? `有 ${blockingGapTitles.length} 项阻止完整评审的必要资料待补`
+                    : `缺少市场调研或供应商报价反馈（补齐后可完整五维评分）`;
 
               return (
-                <div className="rounded-xl border border-amber-200/80 bg-amber-50/75 px-2.5 py-1.5 text-[10.5px] text-amber-900">
-                  <button
-                    type="button"
-                    onClick={() => setShowInfoGaps((v) => !v)}
-                    className="flex w-full items-center justify-between gap-2 text-left"
-                  >
-                    <span className="inline-flex min-w-0 items-center gap-1 font-medium">
-                      <AlertTriangle className="h-3 w-3 shrink-0 text-amber-600" />
+                <div className="rounded-xl border border-amber-200/80 bg-amber-50/75 px-2.5 py-2 text-[10.5px] text-amber-900">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowInfoGaps((v) => !v)}
+                      className="flex min-w-0 flex-1 items-center gap-1 text-left font-medium"
+                    >
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                       <span className="truncate">{summaryText}</span>
-                    </span>
-                    <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] text-amber-800">
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowInfoGaps((v) => !v)}
+                      className="inline-flex shrink-0 items-center gap-0.5 text-[10px] text-amber-800"
+                    >
                       {showInfoGaps ? "收起" : "详情"}
                       {showInfoGaps ? (
                         <ChevronUp className="h-3 w-3" />
                       ) : (
                         <ChevronDown className="h-3 w-3" />
                       )}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
+
+                  {missingShuangxiSimEvidence && (
+                    <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-amber-200/60 pt-1.5">
+                      <span className="text-[10px] text-amber-900/90">
+                        可补齐本例模拟资料（不重置已有进度），自动消除待确认提示
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={async () => {
+                          await onAction("supplement_shuangxi_demo_data", {});
+                          if (activeRule.confirmedAt && activeScoreSnapshot) {
+                            await onAction("rescore_session", {
+                              reviewSessionId: activeReview.id,
+                              reason: "补齐模拟演示资料后重新执行完整五维评分",
+                            });
+                          }
+                        }}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#285C50] px-2 py-1 text-[10px] font-semibold text-white hover:bg-[#1F4A40] disabled:opacity-45"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        一键补齐模拟资料
+                      </button>
+                    </div>
+                  )}
+
                   {showInfoGaps && (
                     <div className="mt-1.5 space-y-2 border-t border-amber-200/60 pt-1.5 leading-snug">
                       {unrankedInRound.length > 0 && (
@@ -556,22 +745,41 @@ export function Stage2Panel({
                           ))}
                         </div>
                       )}
-                      {hasGaps && (
+                      {blockingGapTitles.length > 0 && (
                         <div className="space-y-1">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-amber-950">项目待补信息：</span>
+                            <span className="font-semibold text-amber-950">阻止评审的必要资料：</span>
                             {canEdit && onOpenBriefDetail && (
                               <button
                                 type="button"
                                 onClick={onOpenBriefDetail}
-                                className="shrink-0 rounded bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-[#285C50] border border-amber-300 hover:bg-white"
+                                className="shrink-0 rounded border border-amber-300 bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-[#285C50] hover:bg-white"
                               >
-                                去 Brief 补充需求 →
+                                去 Brief 补充 →
                               </button>
                             )}
                           </div>
-                          {activeRule.infoGaps.map((g, i) => (
+                          {blockingGapTitles.map((g, i) => (
                             <div key={i}>• {g}</div>
+                          ))}
+                        </div>
+                      )}
+                      {isShuangxi && shuangxiEvidence && (!shuangxiEvidence.hasMarketEvidence || !shuangxiEvidence.hasProductionEvidence) && (
+                        <div className="space-y-1">
+                          <div className="font-semibold text-amber-950">维度评分缺失资料：</div>
+                          {!shuangxiEvidence.hasMarketEvidence && (
+                            <div>• {shuangxiEvidence.missingMarketReason}</div>
+                          )}
+                          {!shuangxiEvidence.hasProductionEvidence && (
+                            <div>• {shuangxiEvidence.missingProductionReason}</div>
+                          )}
+                        </div>
+                      )}
+                      {supplementaryGaps.length > 0 && (
+                        <div className="space-y-0.5 border-t border-amber-200/50 pt-1 text-[10px] text-[#5B625E]">
+                          <div className="font-medium">补充参考资料（不影响本轮评审）：</div>
+                          {supplementaryGaps.map((g) => (
+                            <div key={g.id}>• {g.title}</div>
                           ))}
                         </div>
                       )}
@@ -630,6 +838,14 @@ export function Stage2Panel({
                       const snap = activeReview.optionSnapshots.find(
                         (s) => s.optionId === res.optionId
                       );
+                      const isNewerVersion = Boolean(snap?.versionLabel && snap.versionLabel !== "V1");
+                      const prevV1 = isNewerVersion ? v1ScoreByOptionId.get(res.optionId) : undefined;
+                      const scoreDelta =
+                        prevV1 &&
+                        prevV1.score !== null &&
+                        res.computed.weightedScore !== null
+                          ? Math.round((res.computed.weightedScore - prevV1.score) * 10) / 10
+                          : null;
                       return (
                         <div
                           key={res.optionId}
@@ -646,12 +862,39 @@ export function Stage2Panel({
                                 单选
                               </span>
                             )}
-                            <span className="truncate font-semibold text-[#25302C]">
-                              方案 {snap?.optionCode} · {snap?.optionName}
-                              {snap?.versionLabel && snap.versionLabel !== "V1"
-                                ? ` (${snap.versionLabel})`
-                                : ""}
-                            </span>
+                            <div className="min-w-0">
+                              <div className="truncate font-semibold text-[#25302C]">
+                                方案 {snap?.optionCode} · {snap?.optionName}
+                                {isNewerVersion ? ` (${snap?.versionLabel})` : ""}
+                              </div>
+                              {isNewerVersion && (
+                                <div className="mt-0.5 flex items-center gap-1.5 text-[10px]">
+                                  {scoreDelta !== null && (
+                                    <span
+                                      className={`rounded px-1 py-0.2 font-semibold ${
+                                        scoreDelta > 0
+                                          ? "bg-emerald-100 text-emerald-800"
+                                          : scoreDelta < 0
+                                            ? "bg-rose-100 text-rose-800"
+                                            : "bg-stone-200 text-stone-700"
+                                      }`}
+                                    >
+                                      较 V1 {scoreDelta > 0 ? `+${scoreDelta}` : scoreDelta} 分
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onOpenVersionCompare(res.optionId);
+                                    }}
+                                    className="font-medium text-[#285C50] hover:underline"
+                                  >
+                                    对比 V1/V2 →
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           </div>
                           <div className="shrink-0 pl-2 text-sm font-extrabold text-[#25302C]">
                             {res.computed.displayScore}
@@ -682,7 +925,10 @@ export function Stage2Panel({
                                     : ""}
                                 </span>
                                 <span className="shrink-0 rounded bg-amber-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                                  暂不排名
+                                  {res.computed.evaluatedWeightCoverage > 0 &&
+                                  res.computed.evaluatedWeightCoverage < 100
+                                    ? `已评 ${res.computed.partialContribution}/${res.computed.evaluatedWeightCoverage} · 暂不排名`
+                                    : "暂不排名"}
                                 </span>
                               </div>
                               <div className="mt-0.5 truncate text-[10.5px] text-amber-900/90">
@@ -961,9 +1207,22 @@ export function Stage2Panel({
                   onKeyDown={(e) => {
                     if (e.altKey && e.key.toLowerCase() === "f") {
                       e.preventDefault();
+                      const targetOptId =
+                        commentOptionId || activeReview.optionSnapshots[0]?.optionId;
+                      const snap = activeReview.optionSnapshots.find(
+                        (s) => s.optionId === targetOptId
+                      );
+                      const targetOpt = project.options.find((o) => o.id === targetOptId);
                       setCommentText(
-                        project.projectKind === "walkthrough"
-                          ? "CCD 相机创意的社交打卡传播力很强！建议下一版去掉杂乱的小贴纸、居中突出 SHUANGXI 银环与 Spring 主标，同时提高底部 35% 警语区文字清晰度。"
+                        isShuangxiWalkthroughProject(project)
+                          ? getShuangxiSampleComment({
+                              stage: "stage2",
+                              userRole,
+                              visibility: userRole === "client" ? "shared" : commentVisibility,
+                              option: targetOpt,
+                              optionCode: snap?.optionCode,
+                              optionName: snap?.optionName,
+                            })
                           : "整体清透质感很贴合夏季冷泡茶定位，建议将正面腰封品类字号再加大一档，并补充单材质环保内托说明。"
                       );
                     }
@@ -974,13 +1233,26 @@ export function Stage2Panel({
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      const targetOptId =
+                        commentOptionId || activeReview.optionSnapshots[0]?.optionId;
+                      const snap = activeReview.optionSnapshots.find(
+                        (s) => s.optionId === targetOptId
+                      );
+                      const targetOpt = project.options.find((o) => o.id === targetOptId);
                       setCommentText(
-                        project.projectKind === "walkthrough"
-                          ? "CCD 相机创意的社交打卡传播力很强！建议下一版去掉杂乱的小贴纸、居中突出 SHUANGXI 银环与 Spring 主标，同时提高底部 35% 警语区文字清晰度。"
+                        isShuangxiWalkthroughProject(project)
+                          ? getShuangxiSampleComment({
+                              stage: "stage2",
+                              userRole,
+                              visibility: userRole === "client" ? "shared" : commentVisibility,
+                              option: targetOpt,
+                              optionCode: snap?.optionCode,
+                              optionName: snap?.optionName,
+                            })
                           : "整体清透质感很贴合夏季冷泡茶定位，建议将正面腰封品类字号再加大一档，并补充单材质环保内托说明。"
-                      )
-                    }
+                      );
+                    }}
                     title="填入当前案例示例评论，需手动点击发布"
                     className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#D8D3C8] bg-[#FAF9F6] px-2.5 py-1.5 text-[11px] font-medium text-[#4C524E] hover:border-[#285C50] hover:text-[#285C50]"
                   >

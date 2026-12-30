@@ -21,6 +21,12 @@ import type {
   Project,
   Role,
 } from "@/lib/types";
+import {
+  SHUANGXI_BRIEF,
+  evaluateShuangxiEvidence,
+  isShuangxiWalkthroughProject,
+} from "@/lib/shuangxiCase";
+import { evaluateReviewReadiness } from "@/lib/gapUtils";
 
 interface BriefDetailPanelProps {
   project: Project;
@@ -76,19 +82,19 @@ export function BriefDetailPanel({
   const [showCustomerInput, setShowCustomerInput] = useState(isEmptyBrief);
   const [showVisualEditor, setShowVisualEditor] = useState(false);
   const [showManualAdd, setShowManualAdd] = useState(false);
+  const [showSupplementaryGaps, setShowSupplementaryGaps] = useState(false);
 
   useEffect(() => {
     setShowCustomerInput(briefVersion.items.length === 0);
   }, [briefVersion.id, briefVersion.items.length]);
 
   const fillSampleBriefDemand = React.useCallback(() => {
-    const sample =
-      project.projectKind === "walkthrough" || project.id === "proj_walkthrough_yuzu"
-        ? "客户需求：开发「双喜·春天 (SHUANGXI Spring)」72mm 女士香烟硬盒包装，面向 20~40 岁都市女士客群，竞品对标南京（如南京炫赫门、十二钗系列）。包装尺寸严格要求正面 55×75mm，侧面 11.5mm。硬性合规注意事项：警语区面积必须占正面和背面面积的 35%，不可压缩或遮挡警语文字。设计调性希望跳出传统国风烟盒，尝试时尚跨界拟物、甜酷或精致轻奢风格以增强女性社交打卡记忆点。价格带与最终必要元素清单待与客户进一步确认。"
-        : "客户需求：「山岚清韵」东方冷泡茶 6 袋装礼盒，主打 3 分钟冷水鲜萃、0 糖 0 香精。调性延续宋代美学与清透东方感，面向 24–35 岁新中产轻礼赠与桌面打卡，尺寸正面 168×210mm 侧面 56mm。单套包材成本 <= 18 元，须用 FSC 可回收特种纸，禁止 PVC 覆膜，竞品对标茶里与三顿半冷萃礼盒。";
+    const sample = isShuangxiWalkthroughProject(project)
+      ? SHUANGXI_BRIEF.rawDemandText
+      : "客户需求：「山岚清韵」东方冷泡茶 6 袋装礼盒，主打 3 分钟冷水鲜萃、0 糖 0 香精。调性延续宋代美学与清透东方感，面向 24–35 岁新中产轻礼赠与桌面打卡，尺寸正面 168×210mm 侧面 56mm。单套包材成本 <= 18 元，须用 FSC 可回收特种纸，禁止 PVC 覆膜，竞品对标茶里与三顿半冷萃礼盒。";
     setRawBriefText(sample);
     setShowCustomerInput(true);
-  }, [project.id, project.projectKind]);
+  }, [project]);
 
   // Alt+F fills sample customer demand right into the textarea (NEVER auto-submits!)
   useEffect(() => {
@@ -147,6 +153,19 @@ export function BriefDetailPanel({
   const unconfirmedCount = briefVersion.items.filter(
     (i) => i.constraintType === "unconfirmed"
   ).length;
+  const readiness = evaluateReviewReadiness(project, briefVersion);
+  const isShuangxi = isShuangxiWalkthroughProject(project);
+  const shuangxiEvidence = isShuangxi
+    ? evaluateShuangxiEvidence(project, briefVersion.id)
+    : null;
+  const needsShuangxiSupplement = Boolean(
+    isShuangxi &&
+      canEdit &&
+      !isEmptyBrief &&
+      (readiness.blockingGaps.length > 0 ||
+        !shuangxiEvidence?.hasMarketEvidence ||
+        !shuangxiEvidence?.hasProductionEvidence)
+  );
 
   const updateField = (key: keyof BriefVisualSpec["fields"], value: string) => {
     setSpec((prev) => ({ ...prev, fields: { ...prev.fields, [key]: value } }));
@@ -552,9 +571,18 @@ export function BriefDetailPanel({
                 待确认 {unconfirmedCount} 条
               </span>
             )}
-            {briefVersion.gaps.length > 0 && (
-              <span className="rounded bg-amber-50 px-1.5 py-0.2 font-medium text-amber-800">
-                缺资料 {briefVersion.gaps.length} 项
+            {readiness.blockingGaps.length > 0 ? (
+              <span className="rounded bg-amber-100 px-1.5 py-0.2 font-medium text-amber-900">
+                必要待补 {readiness.blockingGaps.length} 项
+              </span>
+            ) : (
+              <span className="rounded bg-emerald-50 px-1.5 py-0.2 font-medium text-emerald-700">
+                资料已满足本轮评审要求
+              </span>
+            )}
+            {readiness.supplementaryGaps.length > 0 && (
+              <span className="rounded bg-stone-100 px-1.5 py-0.2 text-[#5B625E]">
+                补充参考 {readiness.supplementaryGaps.length} 项
               </span>
             )}
           </div>
@@ -576,30 +604,132 @@ export function BriefDetailPanel({
         renderDemandComposer(true)
       ) : (
         <>
-          {/* Missing Info Alerts */}
-          {briefVersion.gaps.length > 0 && (
+          {/* Review Readiness & Blocking vs Supplementary Gap Separation */}
+          {readiness.blockingGaps.length > 0 ? (
             <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/75 p-2.5">
-              <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-amber-900">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-amber-900">
                 <span className="inline-flex items-center gap-1">
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  待补充资料（{briefVersion.gaps.length} 项）
+                  阻止评审的必要资料（{readiness.blockingGaps.length} 项）
                 </span>
-                {canEdit && (
-                  <button
-                    type="button"
-                    onClick={() => setShowManualAdd(true)}
-                    className="rounded bg-white px-2 py-0.5 text-[10px] font-medium text-[#285C50] border border-amber-300 hover:bg-[#EDF5F1]"
-                  >
-                    + 补充要求
-                  </button>
-                )}
+                <div className="flex items-center gap-1.5">
+                  {needsShuangxiSupplement && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onAction("supplement_shuangxi_demo_data", {})}
+                      className="inline-flex items-center gap-1 rounded bg-[#285C50] px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-[#1F4A40] disabled:opacity-45"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      补齐本例模拟资料
+                    </button>
+                  )}
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => setShowManualAdd(true)}
+                      className="rounded border border-amber-300 bg-white px-2 py-0.5 text-[10px] font-medium text-[#285C50] hover:bg-[#EDF5F1]"
+                    >
+                      + 手动补充
+                    </button>
+                  )}
+                </div>
               </div>
-              {briefVersion.gaps.map((g) => (
-                <div key={g.id} className="rounded-md bg-white/90 px-2.5 py-1.5 text-[11px]">
-                  <div className="font-semibold text-amber-950">{g.title}</div>
-                  <div className="mt-0.5 text-[10.5px] text-amber-900/80">{g.description}</div>
+              {readiness.blockingGaps.map((g) => (
+                <div
+                  key={g.id}
+                  className="flex items-start justify-between gap-2 rounded-md bg-white/90 px-2.5 py-1.5 text-[11px]"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-amber-950">{g.title}</div>
+                    <div className="mt-0.5 text-[10.5px] text-amber-900/80">{g.description}</div>
+                  </div>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        onAction("resolve_brief_gap", {
+                          briefVersionId: briefVersion.id,
+                          gapId: g.id,
+                          resolved: true,
+                        })
+                      }
+                      className="shrink-0 rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-45"
+                    >
+                      标为已补充
+                    </button>
+                  )}
                 </div>
               ))}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/75 px-3 py-2 text-[11px] text-emerald-900">
+              <span className="inline-flex items-center gap-1.5 font-semibold">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                资料已满足本轮评审要求
+              </span>
+              {needsShuangxiSupplement && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onAction("supplement_shuangxi_demo_data", {})}
+                  className="inline-flex items-center gap-1 rounded-md bg-[#285C50] px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-[#1F4A40] disabled:opacity-45"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  补齐模拟调研与报价
+                </button>
+              )}
+            </div>
+          )}
+
+          {readiness.supplementaryGaps.length > 0 && (
+            <div className="rounded-xl border border-[#E5E1D8] bg-[#FAF9F6] px-2.5 py-2 text-[10.5px] text-[#5B625E]">
+              <button
+                type="button"
+                onClick={() => setShowSupplementaryGaps((v) => !v)}
+                className="flex w-full items-center justify-between gap-2 text-left font-medium text-[#434946]"
+              >
+                <span>
+                  补充资料参考（{readiness.supplementaryGaps.length} 项 · 不影响当前评审）
+                </span>
+                {showSupplementaryGaps ? (
+                  <ChevronUp className="h-3.5 w-3.5 text-[#7A807C]" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5 text-[#7A807C]" />
+                )}
+              </button>
+              {showSupplementaryGaps && (
+                <div className="mt-1.5 space-y-1.5 border-t border-[#EAE6DD] pt-1.5">
+                  {readiness.supplementaryGaps.map((g) => (
+                    <div
+                      key={g.id}
+                      className="flex items-start justify-between gap-2 rounded-md bg-white px-2 py-1.5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold text-[#25302C]">{g.title}</div>
+                        <div className="mt-0.5 text-[10px] text-[#6B706C]">{g.description}</div>
+                      </div>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            onAction("resolve_brief_gap", {
+                              briefVersionId: briefVersion.id,
+                              gapId: g.id,
+                              resolved: true,
+                            })
+                          }
+                          className="shrink-0 rounded border border-[#D4CFC4] bg-[#FAF9F6] px-1.5 py-0.5 text-[10px] text-[#5B625E] hover:border-emerald-500 hover:text-emerald-700"
+                        >
+                          已处理
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="148mm" viewBox="0 0 210 148">
+<title>双喜 · 春天　硬盒正背面与侧面分区图</title>
+<rect width="210" height="148" fill="#fffcf6"/>
+<g font-family="Microsoft YaHei, PingFang SC, sans-serif" fill="#322826">
+<text x="12" y="13" font-size="5" font-weight="bold">双喜 · 春天　硬盒尺寸与警语分区</text>
+<text x="198" y="13" text-anchor="end" font-size="3.3">72 mm 规格　 /　单位 mm</text>
+<path d="M12 18H198" stroke="#b89361" stroke-width=".4"/>
+<g transform="translate(23 35)" font-size="3.5" text-anchor="middle">
+<text x="27.5" y="-9">正面</text>
+<path d="M0 -1v-5m0 2.5h55m0 -2.5v5" stroke="#665044" stroke-width=".2" fill="none"/>
+<rect x="23.3" y="-6.3" width="8.4" height="5" fill="#fffcf6"/>
+<text x="27.5" y="-2.45" font-size="3">55</text>
+<rect width="55" height="75" fill="#f4ded7"/>
+<rect y="48.75" width="55" height="26.25" fill="white"/>
+<text x="27.5" y="22" fill="#902e21" font-weight="bold">囍　双喜　春天</text><text x="27.5" y="29" font-size="3">设计区　65%</text>
+<path d="M0 48.75h55" stroke="#932f23" stroke-width=".35"/><text x="27.5" y="60" font-weight="bold">警语区　35%</text><text x="27.5" y="66" font-size="3">55 × 26.25</text>
+<rect width="55" height="75" stroke="#382d26" stroke-width=".26" fill="none"/></g><g transform="translate(90 35)" font-size="3.5" text-anchor="middle">
+<text x="27.5" y="-9">背面</text>
+<path d="M0 -1v-5m0 2.5h55m0 -2.5v5" stroke="#665044" stroke-width=".2" fill="none"/>
+<rect x="23.3" y="-6.3" width="8.4" height="5" fill="#fffcf6"/>
+<text x="27.5" y="-2.45" font-size="3">55</text>
+<rect width="55" height="75" fill="#f4ded7"/>
+<rect y="48.75" width="55" height="26.25" fill="white"/>
+<text x="27.5" y="22" fill="#902e21" font-weight="bold">背面信息待确认</text><text x="27.5" y="29" font-size="3">设计区　65%</text>
+<path d="M0 48.75h55" stroke="#932f23" stroke-width=".35"/><text x="27.5" y="60" font-weight="bold">警语区　35%</text><text x="27.5" y="66" font-size="3">55 × 26.25</text>
+<rect width="55" height="75" stroke="#382d26" stroke-width=".26" fill="none"/></g><g transform="translate(160 35)" font-size="3.5" text-anchor="middle">
+<text x="5.75" y="-9">侧面</text>
+<path d="M0 -1v-5m0 2.5h11.5m0 -2.5v5" stroke="#665044" stroke-width=".2" fill="none"/>
+<rect x="1.5499999999999998" y="-6.3" width="8.4" height="5" fill="#fffcf6"/>
+<text x="5.75" y="-2.45" font-size="3">11.5</text>
+<rect width="11.5" height="75" fill="#eae1d3"/>
+<text x="5.75" y="37.5" transform="rotate(90 5.75 37.5)">侧面信息待确认</text>
+<rect width="11.5" height="75" stroke="#382d26" stroke-width=".26" fill="none"/></g>
+<g stroke="#685147" stroke-width=".2" fill="none"><path d="M21 35H15m3 0v75m-3 0h6M174 35h7m-3 0v75m-4 0h7m-7 -26.25h7"/></g>
+<g font-size="3.4"><text x="15" y="73" text-anchor="end">75</text><text x="182" y="60">48.75</text><text x="182" y="98">26.25</text>
+<path d="M12 119H198" stroke="#b89361" stroke-width=".4"/>
+<text x="12" y="128">按案例需求绘制　·　正背面各预留 35%，图案、纹理及烫印不进入警语区。</text>
+<text x="12" y="136">按原尺寸打印可核对比例。仅供分区讨论，未含折边、出血、刀线或正式警语文件。</text></g></g></svg>

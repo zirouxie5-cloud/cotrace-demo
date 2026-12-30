@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthContext } from "@/lib/auth";
 import { createWalkthroughProject } from "@/lib/seed";
+import { SHUANGXI_WALKTHROUGH_ID } from "@/lib/shuangxiCase";
 import {
   canAccessProject,
   canWriteStage1,
@@ -44,7 +45,13 @@ export async function GET(req: NextRequest) {
         id: p.id,
         name: p.name,
         description: p.description,
-        projectKind: p.projectKind || (p.id === "proj_shanlan_tea" ? "showcase" : p.id === "proj_walkthrough_yuzu" ? "walkthrough" : "custom"),
+        projectKind:
+          p.projectKind ||
+          (p.id === "proj_shanlan_tea"
+            ? "showcase"
+            : p.id === SHUANGXI_WALKTHROUGH_ID
+              ? "walkthrough"
+              : "custom"),
         status: p.status,
         myRole: member?.role,
         activeBriefVersionId: p.activeBriefVersionId,
@@ -83,7 +90,7 @@ export async function POST(req: NextRequest) {
 
   if (body.action === "reset_walkthrough") {
     const freshWalk = mutateDb((db) => {
-      const idx = db.projects.findIndex((p) => p.id === "proj_walkthrough_yuzu");
+      const idx = db.projects.findIndex((p) => p.id === SHUANGXI_WALKTHROUGH_ID);
       const recreated = createWalkthroughProject();
       if (idx >= 0) db.projects[idx] = recreated;
       else db.projects.push(recreated);
@@ -94,7 +101,7 @@ export async function POST(req: NextRequest) {
       projectId: freshWalk.id,
       version: freshWalk.version,
       actorName: auth.effectiveUser.name,
-      summary: "已重置「从头走一遍」演练示例项目",
+      summary: "已重置「双喜·春天」演示项目至第 1 步起点",
     });
     return NextResponse.json({ ok: true, project: freshWalk }, { headers: CORS_HEADERS });
   }

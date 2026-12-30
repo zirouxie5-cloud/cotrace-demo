@@ -58,6 +58,8 @@ export interface BriefGap {
   title: string;
   description: string;
   severity: "conflict" | "missing" | "unconfirmed";
+  /** Distinguishes review-blocking prerequisites from non-blocking supplementary references */
+  impact?: "blocking" | "supplementary";
   resolved: boolean;
   resolutionNote?: string;
 }

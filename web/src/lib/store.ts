@@ -3,12 +3,15 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { createInitialDatabase, createWalkthroughProject } from "./seed";
+import { LEGACY_WALKTHROUGH_ID, SHUANGXI_WALKTHROUGH_ID } from "./shuangxiCase";
 import type { DatabaseState, Project, Role, UserAccount } from "./types";
 
 const IS_VERCEL = Boolean(process.env.VERCEL);
-const DATA_DIR = IS_VERCEL
-  ? path.join(os.tmpdir(), "cotrace-data")
-  : path.join(process.cwd(), "data");
+const DATA_DIR = process.env.COTRACE_DATA_DIR
+  ? path.resolve(process.env.COTRACE_DATA_DIR)
+  : IS_VERCEL
+    ? path.join(os.tmpdir(), "cotrace-data")
+    : path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 
 function applyEnvAiSettings(db: DatabaseState) {
@@ -77,8 +80,27 @@ function ensureDbLoaded(): DatabaseState {
       const raw = fs.readFileSync(DB_FILE, "utf-8");
       const parsed = JSON.parse(raw) as DatabaseState;
       if (parsed && Array.isArray(parsed.projects) && Array.isArray(parsed.users)) {
-        if (!parsed.projects.some((p) => p.id === "proj_walkthrough_yuzu")) {
-          parsed.projects.push(createWalkthroughProject());
+        // Ensure the clean updated Shuangxi walkthrough exists ONCE without overwriting legacy history.
+        if (!parsed.projects.some((p) => p.id === SHUANGXI_WALKTHROUGH_ID)) {
+          const legacyIdx = parsed.projects.findIndex((p) => p.id === LEGACY_WALKTHROUGH_ID);
+          if (legacyIdx >= 0) {
+            const legacy = parsed.projects[legacyIdx];
+            const hasLegacyHistory =
+              (legacy.options?.length || 0) > 0 ||
+              (legacy.reviewSessions?.length || 0) > 0 ||
+              (legacy.materials?.length || 0) > 0 ||
+              (legacy.references?.length || 0) > 0 ||
+              (legacy.briefVersions || []).some((b) => (b.items?.length || 0) > 0);
+            if (hasLegacyHistory) {
+              // Preserve legacy project intact so old images & comments stay accessible and never mix.
+              parsed.projects.push(createWalkthroughProject());
+            } else {
+              // Legacy entry was completely untouched/empty — upgrade cleanly in place.
+              parsed.projects[legacyIdx] = createWalkthroughProject();
+            }
+          } else {
+            parsed.projects.push(createWalkthroughProject());
+          }
         }
         applyEnvAiSettings(parsed);
         persistDb(parsed);

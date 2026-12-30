@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Sparkles,
   BookmarkPlus,
@@ -25,6 +25,7 @@ import type {
   Project,
   Role,
 } from "@/lib/types";
+import { SHUANGXI_CONCEPT, isShuangxiWalkthroughProject } from "@/lib/shuangxiCase";
 
 interface Stage1PanelProps {
   project: Project;
@@ -77,9 +78,27 @@ export function Stage1Panel({
   const [customKeyword, setCustomKeyword] = useState("");
   const [customKeywordCat, setCustomKeywordCat] = useState<KeywordCategory>("concept_keyword");
 
-  // Internal review decision state
+  const isShuangxi = isShuangxiWalkthroughProject(project);
+  // Internal review decision state (project-aware so no cross-project wording leaks!)
   const [irReason, setIrReason] = useState("");
-  const [irMustKeep, setIrMustKeep] = useState("保留宣纸留白与低饱和天青色带");
+  const [irMustKeep, setIrMustKeep] = useState(
+    isShuangxi
+      ? SHUANGXI_CONCEPT.defaultMustKeep
+      : project.id === "proj_shanlan_tea"
+        ? "保留宣纸留白与低饱和天青色带"
+        : ""
+  );
+
+  useEffect(() => {
+    setIrReason("");
+    setIrMustKeep(
+      isShuangxiWalkthroughProject(project)
+        ? SHUANGXI_CONCEPT.defaultMustKeep
+        : project.id === "proj_shanlan_tea"
+          ? "保留宣纸留白与低饱和天青色带"
+          : ""
+    );
+  }, [project]);
 
   // Reference image manual local tag state
   const [manualTagLabel, setManualTagLabel] = useState("");
@@ -434,6 +453,21 @@ export function Stage1Panel({
                   </div>
                 ) : isLead ? (
                   <div className="mt-2 space-y-1.5 border-t border-[#E5E1D8] pt-2">
+                    {isShuangxi && (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIrReason(SHUANGXI_CONCEPT.internalReviewLeadExample);
+                            setIrMustKeep(SHUANGXI_CONCEPT.defaultMustKeep);
+                          }}
+                          className="inline-flex items-center gap-1 rounded border border-[#D8D3C8] bg-[#FAF9F6] px-2 py-0.5 text-[10px] font-medium text-[#4C524E] hover:border-[#285C50] hover:text-[#285C50]"
+                        >
+                          <Sparkles className="h-2.5 w-2.5" />
+                          使用负责人示例意见
+                        </button>
+                      </div>
+                    )}
                     <input
                       value={irReason}
                       onChange={(e) => setIrReason(e.target.value)}

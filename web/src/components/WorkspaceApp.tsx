@@ -43,6 +43,24 @@ import {
   DEFAULT_COMMENT_FILTERS,
   type CommentFilterState,
 } from "@/lib/commentFilters";
+import {
+  SHUANGXI_CONCEPT,
+  SHUANGXI_CREATIVE_TASK,
+  SHUANGXI_DIRECTION,
+  SHUANGXI_MATERIALS,
+  SHUANGXI_OPTIONS_V1,
+  SHUANGXI_REFERENCES,
+  SHUANGXI_V2,
+  SHUANGXI_WALKTHROUGH_ID,
+  isShuangxiChunchuangOption,
+  isShuangxiWalkthroughProject,
+} from "@/lib/shuangxiCase";
+import {
+  ROLE_LABEL_MAP,
+  extractPersonName,
+  formatRoleFirst,
+  sortByRolePriority,
+} from "@/lib/roleDisplay";
 import type {
   CanvasEdge,
   CanvasGroup,
@@ -509,95 +527,100 @@ export function WorkspaceApp() {
       runProjectAction("update_card_inline", payload);
     } else if (action === "create_canvas_version") {
       runProjectAction("create_canvas_version", payload);
-    } else if (action === "quick_import_sample_material" && project?.projectKind === "walkthrough") {
+    } else if (action === "quick_import_sample_material" && isShuangxiWalkthroughProject(project)) {
       runProjectAction("import_material", {
-        title: "2026 女士 72mm 香烟包装审美趋势与竞品（南京系列）社交洞察",
-        sourceUrl: "https://insights.example.com/shuangxi-spring-72mm-2026",
-        content:
-          "调研显示 20–40 岁都市女性在选购 72mm 女士香烟时，相比南京炫赫门、十二钗等偏传统国风烟盒，对「CCD 相机/美妆包袋跨界拟物风」与「甜酷粉银/暗黑猫眼视觉」表现出极高社交打卡意愿。同时消费者与渠道一致强调：正面元素需主次分明避免杂乱，且底部 35% 警语区需色彩融合、文字清晰合规。",
+        title: SHUANGXI_MATERIALS.merged.title,
+        sourceTitle: SHUANGXI_MATERIALS.sourceLabel,
+        sourceUrl: SHUANGXI_MATERIALS.merged.sourceUrl,
+        content: SHUANGXI_MATERIALS.merged.content,
       }).then((res) => {
         if (res?.materialId) {
           setSelectedNodeIds([`n_${res.materialId}`]);
           setRightMainMode("inspector");
         }
       });
-    } else if (action === "quick_import_sample_concept" && project?.projectKind === "walkthrough") {
+    } else if (action === "quick_import_sample_concept" && isShuangxiWalkthroughProject(project)) {
       runProjectAction("create_concept", {
-        title: "双喜·春天 Spring · 时尚跨界拟物 72mm 盒",
-        interpretation:
-          "跳出南京系列传统国风语境，围绕「CCD 复古相机 / 暗黑甜酷猫眼 / 豹纹巧克力拟物」等时尚单品化方向打造 20–40 岁女士社交打卡烟盒，严格契合 55×75×11.5mm 与 35% 警语区规范。",
-        designGoals: [
-          "与南京系列传统国风形成鲜明代际差异化",
-          "兼顾 20–40 岁女士社交打卡与 35% 警语区合规红线",
-        ],
-        sourceKeywordIds: project.keywords.map((k) => k.id),
+        title: SHUANGXI_CONCEPT.title,
+        interpretation: SHUANGXI_CONCEPT.interpretation,
+        designGoals: SHUANGXI_CONCEPT.designGoals,
+        sourceKeywordIds: project?.keywords.map((k) => k.id) || [],
       }).then((res) => {
         if (res?.conceptId) {
           setSelectedNodeIds([`n_${res.conceptId}`]);
           setRightMainMode("inspector");
         }
       });
-    } else if (action === "quick_import_sample_reference" && project?.projectKind === "walkthrough") {
-      const pid = project.id;
-      runProjectAction("add_reference", {
-        title: "视觉参考 · 芭比粉甜酷 Y2K 与银饰丝带情绪板",
-        imageUrl: "/demo/shuangxi-ref-barbie-y2k.jpg",
-        autoRecognize: false,
-      }).then((res) => {
-        if (res?.referenceId) {
-          setSelectedNodeIds([`n_${res.referenceId}`]);
-          setRightMainMode("inspector");
-          showToast("参考图已放入画布，AI 正在后台识别风格与热点…", "info");
-          fetch(`/api/projects/${pid}/action`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              type: "retry_reference_recognition",
-              payload: { referenceId: res.referenceId },
-            }),
-          })
-            .then((r) => r.json())
-            .then((d) => {
-              if (d?.project) {
-                setProject(d.project);
-                showToast("参考图视觉风格与热点识别完成", "success");
-              }
-            })
-            .catch(() => {});
+    } else if (action === "quick_import_sample_reference" && isShuangxiWalkthroughProject(project)) {
+      const pid = project!.id;
+      (async () => {
+        const addedIds: string[] = [];
+        for (const preset of SHUANGXI_REFERENCES) {
+          const res = await runProjectAction("add_reference", {
+            title: preset.title,
+            imageUrl: preset.imageUrl,
+            sourceNote: preset.directionNote,
+            autoRecognize: false,
+          });
+          if (res?.referenceId) {
+            addedIds.push(res.referenceId as string);
+          }
         }
-      });
-    } else if (action === "quick_import_sample_options" && project?.projectKind === "walkthrough") {
+        if (addedIds[0]) {
+          setSelectedNodeIds([`n_${addedIds[0]}`]);
+          setRightMainMode("inspector");
+        }
+        if (addedIds.length > 0) {
+          showToast(`已放入 ${addedIds.length} 份视觉参考图，正在识别色彩与元素…`, "info");
+          for (const refId of addedIds) {
+            try {
+              const r = await fetch(`/api/projects/${pid}/action`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  type: "retry_reference_recognition",
+                  payload: { referenceId: refId },
+                }),
+              });
+              const d = await r.json();
+              if (d?.project) setProject(d.project);
+            } catch {
+              // ignore individual failure
+            }
+          }
+          showToast("4 份视觉参考图色彩与元素分析完成", "success");
+        }
+      })();
+    } else if (action === "quick_import_sample_options" && isShuangxiWalkthroughProject(project)) {
       (async () => {
         const taskRes = await runProjectAction("create_creative_task", {
-          title: "双喜·春天 72mm 首批跨界拟物创作任务",
+          title: SHUANGXI_CREATIVE_TASK.title,
+          requirements: SHUANGXI_CREATIVE_TASK.requirements,
+          constraints: SHUANGXI_CREATIVE_TASK.constraints,
+          promptText: SHUANGXI_CREATIVE_TASK.promptText,
           conceptId:
-            project.concepts.find((c) => c.status === "approved")?.id || project.concepts[0]?.id,
-          visualDirectionId: project.visualDirections[0]?.id,
+            project?.concepts.find((c) => c.status === "approved")?.id || project?.concepts[0]?.id,
+          visualDirectionId: project?.visualDirections[0]?.id,
         });
         const taskId = taskRes?.taskId as string | undefined;
-        const optA = await runProjectAction("import_option", {
-          name: "「甜酷 CCD 复古相机」72mm 拟物盒",
-          imageUrl: "/demo/shuangxi-spring-a-v1.png",
-          creativeTaskId: taskId,
-          sourceNote: "企业 AI 生图初稿（V1，贴纸元素偏多，待评审精简）",
-        });
-        await runProjectAction("import_option", {
-          name: "「暗黑粉瞳猫眼」丝带甜酷 72mm 盒",
-          imageUrl: "/demo/shuangxi-spring-b-v1.png",
-          creativeTaskId: taskId,
-          sourceNote: "企业 AI 生图候选（酷飒差异化方向）",
-        });
-        await runProjectAction("import_option", {
-          name: "「豹纹巧克力拟物」跨界潮玩 72mm 盒",
-          imageUrl: "/demo/shuangxi-spring-c-v1.png",
-          creativeTaskId: taskId,
-          sourceNote: "企业 AI 生图候选（高辨识度跨界拟物方向）",
-        });
-        if (optA?.optionId) {
-          setSelectedNodeIds([`n_${optA.optionId}`]);
+        let firstOptId: string | undefined;
+        for (const optPreset of SHUANGXI_OPTIONS_V1) {
+          const res = await runProjectAction("import_option", {
+            name: optPreset.name,
+            imageUrl: optPreset.imageUrl,
+            creativeTaskId: taskId,
+            sourceNote: optPreset.sourceNote,
+            shortlistNote: optPreset.shortlistNote,
+          });
+          if (!firstOptId && res?.optionId) {
+            firstOptId = res.optionId as string;
+          }
+        }
+        if (firstOptId) {
+          setSelectedNodeIds([`n_${firstOptId}`]);
           setRightMainMode("inspector");
         }
-        showToast("已导入 3 套企业方案，可框选后点击「提交至多方评审」", "success");
+        showToast("已导入 A 春窗 / B 叠绢 / C 玉兰三套首轮方案，可框选后提交评审", "success");
       })();
     }
   };
@@ -614,7 +637,7 @@ export function WorkspaceApp() {
       return;
     }
     setActiveModal(null);
-    showToast(`已切换真实登录账号：${data.realUser.name}`, "success");
+    showToast(`已切换真实登录账号：${formatRoleFirst(data.realUser)}`, "success");
     await bootstrap(activeProjectId);
   };
 
@@ -680,7 +703,7 @@ export function WorkspaceApp() {
     setStage(targetStage);
     if (opts?.stage2Tab) setStage2Tab(opts.stage2Tab);
     if (opts?.rightMode) setRightMainMode(opts.rightMode);
-    if (projectId === "proj_walkthrough_yuzu") {
+    if (projectId === SHUANGXI_WALKTHROUGH_ID) {
       setWalkthroughStep(0);
       setWalkthroughCollapsed(false);
     }
@@ -719,14 +742,14 @@ export function WorkspaceApp() {
     if (res.ok) {
       const data = await res.json();
       await loadProjectsList();
-      if (activeProjectId === "proj_walkthrough_yuzu") {
+      if (activeProjectId === SHUANGXI_WALKTHROUGH_ID) {
         setProject(data.project);
         setStage("stage1");
         setWalkthroughStep(0);
-        setSelectedNodeIds(["n_yuzu_brief"]);
+        setSelectedNodeIds(["n_shuangxi_brief"]);
         setRightMainMode("inspector");
       }
-      showToast("「从头走一遍」演练项目已重置回第 1 步空白起点", "success");
+      showToast("「双喜·春天」演示项目已重置回第 1 步起点", "success");
     }
   };
 
@@ -734,7 +757,7 @@ export function WorkspaceApp() {
   const prevStepDoneRef = React.useRef<boolean>(false);
   const prevStepKeyRef = React.useRef<string>("");
   useEffect(() => {
-    if (!project || project.projectKind !== "walkthrough") return;
+    if (!isShuangxiWalkthroughProject(project) || !project) return;
     const stepDef = WALKTHROUGH_STEPS[walkthroughStep];
     if (!stepDef) return;
     const key = `${project.id}:${walkthroughStep}`;
@@ -759,41 +782,55 @@ export function WorkspaceApp() {
 
   // Fill-only sample presets for the active workflow modal (NEVER auto-submits!)
   const fillSampleForActiveModal = useCallback(
-    (presetVariant?: "A" | "B" | "C") => {
+    (presetVariant?: "A" | "B" | "C" | "01" | "02" | "03" | "04" | "part1" | "part2" | "part3" | "merged") => {
       if (!activeModal) return false;
-      const isLadiesCase =
-        project?.projectKind === "walkthrough" || project?.id === "proj_walkthrough_yuzu";
+      const isShuangxi = isShuangxiWalkthroughProject(project);
+      const isShanlan = project?.id === "proj_shanlan_tea" || project?.projectKind === "showcase";
 
       if (activeModal.name === "import_material") {
-        setMatTitle(
-          isLadiesCase
-            ? "2026 女士 72mm 香烟包装审美趋势与竞品（南京系列）社交洞察"
-            : "2026 东方冷泡茶货架与礼赠趋势摘录"
-        );
-        setMatUrl(
-          isLadiesCase
-            ? "https://insights.example.com/shuangxi-spring-72mm-2026"
-            : "https://trends.example.com/tea-packaging-2026"
-        );
-        setMatContent(
-          isLadiesCase
-            ? "调研显示 20–40 岁都市女性在选购 72mm 女士香烟时，相比南京炫赫门、十二钗等偏传统国风烟盒，对「CCD 相机/美妆包袋跨界拟物风」与「甜酷粉银/暗黑猫眼视觉」表现出极高社交打卡意愿。同时消费者与渠道一致强调：正面元素需主次分明避免杂乱，且底部 35% 警语区需色彩融合、文字清晰合规。"
-            : "24–35 岁新中产消费者在购买东方冷泡茶礼盒时，偏好「清透宋韵留白」与「哑光再生棉纸触感」，同时希望在 1.5 米商超货架上能一眼看清「3分钟冷水鲜萃」与茶品风味。"
-        );
+        if (isShuangxi) {
+          const picked =
+            presetVariant === "part1"
+              ? SHUANGXI_MATERIALS.part1
+              : presetVariant === "part2"
+                ? SHUANGXI_MATERIALS.part2
+                : presetVariant === "part3"
+                  ? SHUANGXI_MATERIALS.part3
+                  : SHUANGXI_MATERIALS.merged;
+          setMatTitle(picked.title);
+          setMatUrl(picked.sourceUrl);
+          setMatContent(picked.content);
+        } else {
+          setMatTitle("2026 东方冷泡茶货架与礼赠趋势摘录");
+          setMatUrl("项目冷泡茶货架观察整理");
+          setMatContent(
+            "24–35 岁新中产消费者在购买东方冷泡茶礼盒时，偏好「清透宋韵留白」与「哑光再生棉纸触感」，同时希望在 1.5 米商超货架上能一眼看清「3分钟冷水鲜萃」与茶品风味。"
+          );
+        }
         showToast("已填入示例调研资料，请手动点击下方按钮导入", "info");
         return true;
       }
 
       if (activeModal.name === "add_reference") {
-        if (isLadiesCase) {
-          if (presetVariant === "B") {
-            setRefTitle("视觉参考 · 豹纹时尚纹理与可可立体浮雕情绪板");
-            setRefImgUrl("/demo/shuangxi-ref-leopard-choco.jpg");
-          } else {
-            setRefTitle("视觉参考 · 芭比粉甜酷 Y2K 与银饰丝带情绪板");
-            setRefImgUrl("/demo/shuangxi-ref-barbie-y2k.jpg");
+        if (isShuangxi) {
+          let chosen = SHUANGXI_REFERENCES.find((r) => r.key === presetVariant);
+          if (!chosen) {
+            const existingUrls = new Set((project?.references || []).map((r) => r.imageUrl));
+            const currentIdx = SHUANGXI_REFERENCES.findIndex((r) => r.imageUrl === refImgUrl);
+            if (currentIdx >= 0) {
+              chosen = SHUANGXI_REFERENCES[(currentIdx + 1) % SHUANGXI_REFERENCES.length];
+            } else {
+              chosen =
+                SHUANGXI_REFERENCES.find((r) => !existingUrls.has(r.imageUrl)) ||
+                SHUANGXI_REFERENCES[0];
+            }
           }
-        } else if (presetVariant === "B") {
+          setRefTitle(chosen.title);
+          setRefImgUrl(chosen.imageUrl);
+          showToast(`已填入参考图「${chosen.chipLabel}」，请手动点击下方按钮添加`, "info");
+          return true;
+        }
+        if (presetVariant === "B") {
           setRefTitle("视觉参考 · 再生棉纸压凹与折线结构");
           setRefImgUrl("/demo/ref-paper.svg");
         } else {
@@ -805,53 +842,67 @@ export function WorkspaceApp() {
       }
 
       if (activeModal.name === "combine_concept") {
-        setConceptTitle(
-          isLadiesCase ? "双喜·春天 Spring · 时尚跨界拟物 72mm 盒" : "山岚冰翠 · 东方清透礼盒"
-        );
-        setConceptInterp(
-          isLadiesCase
-            ? "跳出南京系列传统国风语境，围绕「CCD 复古相机 / 暗黑甜酷猫眼 / 豹纹巧克力拟物」等时尚单品化方向打造 20–40 岁女士社交打卡烟盒，严格契合 55×75×11.5mm 与 35% 警语区规范。"
-            : "以大面积宣纸留白搭配山岚冷青釉色带，强化货架 1.5 米识别度与环保轻礼赠质感。"
-        );
-        showToast("已填入示例概念内容，请手动点击「创建概念卡」", "info");
+        if (isShuangxi) {
+          setConceptTitle(SHUANGXI_CONCEPT.title);
+          setConceptInterp(SHUANGXI_CONCEPT.interpretation);
+          setConceptGoals([...SHUANGXI_CONCEPT.designGoals]);
+        } else {
+          setConceptTitle("山岚冰翠 · 东方清透礼盒");
+          setConceptInterp(
+            "以大面积宣纸留白搭配山岚冷青釉色带，强化货架 1.5 米识别度与环保轻礼赠质感。"
+          );
+          setConceptGoals([]);
+        }
+        showToast("已填入示例概念内容，请手动点击「创建概念」", "info");
         return true;
       }
 
       if (activeModal.name === "combine_direction") {
-        setDirTitle(
-          isLadiesCase ? "甜酷粉银 × 拟物浮雕视觉方向" : "宋韵留白 × 肌理棉纸视觉方向"
-        );
-        setDirVisual(
-          isLadiesCase
-            ? "上部 65% 主视觉突出时尚跨界拟物主角（如复古相机镜头、丝带猫眼或立体巧克力块）与「Spring / SHUANGXI」手写标；下部 35% 警语区同色系融底且保持高对比度清晰排版"
-            : "大面积宣纸白留白 + 低饱和青柚天青腰封 + 细衬线立式品名字标与哑金细线点缀"
-        );
-        setDirCraft(
-          isLadiesCase
-            ? "哑粉/黑金特种卡纸 + 局部亮银/金属冷烫 + 3D 击凸浮雕（镜头环/巧克力格），严控 55×75mm 模切精度与 35% 警语区红线"
-            : "350g FSC 可回收再生棉纸 + 单色无墨压凹，禁止塑料覆膜，一体式卡纸内托"
-        );
+        if (isShuangxi) {
+          setDirTitle(SHUANGXI_DIRECTION.title);
+          setDirVisual(SHUANGXI_DIRECTION.visualNotes);
+          setDirCraft(SHUANGXI_DIRECTION.materialCraft);
+        } else {
+          setDirTitle("宋韵留白 × 肌理棉纸视觉方向");
+          setDirVisual(
+            "大面积宣纸白留白 + 低饱和青柚天青腰封 + 细衬线立式品名字标与哑金细线点缀"
+          );
+          setDirCraft(
+            "350g FSC 可回收再生棉纸 + 单色无墨压凹，禁止塑料覆膜，一体式卡纸内托"
+          );
+        }
         showToast("已填入示例设计方向，请手动点击「组合为设计方向卡」", "info");
         return true;
       }
 
       if (activeModal.name === "import_option") {
+        if (isShuangxi) {
+          let chosen = SHUANGXI_OPTIONS_V1.find((o) => o.code === presetVariant);
+          if (!chosen) {
+            const existingNames = new Set((project?.options || []).map((o) => o.name));
+            const existingUrls = new Set(
+              (project?.options || []).flatMap((o) => o.versions.map((v) => v.imageUrl))
+            );
+            chosen =
+              SHUANGXI_OPTIONS_V1.find(
+                (o) => !existingNames.has(o.name) && !existingUrls.has(o.imageUrl)
+              ) || SHUANGXI_OPTIONS_V1[(project?.options.length || 0) % SHUANGXI_OPTIONS_V1.length];
+          }
+          setOptName(chosen.name);
+          setOptImgUrl(chosen.imageUrl);
+          showToast(`已填入示例方案「${chosen.name}」，请手动点击下方按钮添加`, "info");
+          return true;
+        }
         const existingCount = project?.options.length || 0;
         const pick =
-          presetVariant ||
-          (existingCount === 0 ? "A" : existingCount === 1 ? "B" : "C");
-        if (isLadiesCase) {
-          if (pick === "A") {
-            setOptName("「甜酷 CCD 复古相机」72mm 拟物盒");
-            setOptImgUrl("/demo/shuangxi-spring-a-v1.png");
-          } else if (pick === "B") {
-            setOptName("「暗黑粉瞳猫眼」丝带甜酷 72mm 盒");
-            setOptImgUrl("/demo/shuangxi-spring-b-v1.png");
-          } else {
-            setOptName("「豹纹巧克力拟物」跨界潮玩 72mm 盒");
-            setOptImgUrl("/demo/shuangxi-spring-c-v1.png");
-          }
-        } else if (pick === "A") {
+          presetVariant === "A" || presetVariant === "B" || presetVariant === "C"
+            ? presetVariant
+            : existingCount === 0
+              ? "A"
+              : existingCount === 1
+                ? "B"
+                : "C";
+        if (pick === "A") {
           setOptName("「素瓷折扇」极简东方礼盒");
           setOptImgUrl("/demo/option-a-v1.svg");
         } else if (pick === "B") {
@@ -867,36 +918,43 @@ export function WorkspaceApp() {
 
       if (activeModal.name === "import_option_version") {
         const targetOpt = project?.options.find((o) => o.id === v2OptionId) || project?.options[0];
-        if (isLadiesCase) {
-          setV2ImgUrl(
-            targetOpt?.code === "B"
-              ? "/demo/shuangxi-spring-b-v1.png"
-              : targetOpt?.code === "C"
-                ? "/demo/shuangxi-spring-c-v1.png"
-                : "/demo/shuangxi-spring-a-v2.png"
-          );
-          setV2Summary(
-            "依据首轮评审与修改任务：精简 V1 杂乱的蛋糕/口红贴纸，镜头居中突出 SHUANGXI 银环与 Spring 手写主标，并显著增强底部 35% 警语区文字清晰度。"
-          );
-        } else {
-          setV2ImgUrl(
-            targetOpt?.code === "B"
-              ? "/demo/option-b-v1.svg"
-              : targetOpt?.code === "C"
-                ? "/demo/option-c-v1.svg"
-                : "/demo/option-a-v2.svg"
-          );
+        if (isShuangxi) {
+          if (!isShuangxiChunchuangOption(project, targetOpt)) {
+            setV2ImgUrl("");
+            setV2Summary("");
+            setV2LinkedTasks([]);
+            showToast(SHUANGXI_V2.noSampleMessage, "info");
+            return true;
+          }
+          setV2ImgUrl(SHUANGXI_V2.imageUrl);
+          setV2Summary(SHUANGXI_V2.changeSummary);
+          const matchingTasks = (project?.revisionTasks || [])
+            .filter((t) => t.optionId === targetOpt?.id)
+            .map((t) => t.id);
+          if (matchingTasks.length > 0) {
+            setV2LinkedTasks(matchingTasks);
+          }
+          showToast("已填入「A 春窗」V2 示例图与说明，请核对后再上传", "info");
+          return true;
+        }
+        if (isShanlan && targetOpt?.code === "A" && /素瓷/.test(targetOpt.name)) {
+          setV2ImgUrl("/demo/option-a-v2.svg");
           setV2Summary(
             "依据首轮评审与修改任务：放大正面腰封品类与「3分钟冰萃·0糖」卖点字号，并将内托改为单材质一体可回收卡纸结构。"
           );
+          showToast("已填入当前案例示例图与说明，请核对后再上传", "info");
+          return true;
         }
-        showToast("已填入当前案例示例图与说明，请核对后再上传", "info");
+        setV2ImgUrl("");
+        setV2Summary("");
+        setV2LinkedTasks([]);
+        showToast(SHUANGXI_V2.noSampleMessage, "info");
         return true;
       }
 
       return false;
     },
-    [activeModal, project?.id, project?.options, project?.projectKind, showToast, v2OptionId]
+    [activeModal, project, refImgUrl, showToast, v2OptionId]
   );
 
   // Global Shortcuts: "?" for shortcut sheet, Alt+F to fill sample into active modal (never submits!),
@@ -926,7 +984,7 @@ export function WorkspaceApp() {
         return;
       }
 
-      if (viewMode === "workspace" && project?.projectKind === "walkthrough" && e.altKey) {
+      if (viewMode === "workspace" && isShuangxiWalkthroughProject(project) && e.altKey) {
         if (e.key === "ArrowRight") {
           e.preventDefault();
           setWalkthroughStep((s) => {
@@ -1081,7 +1139,7 @@ export function WorkspaceApp() {
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    {accounts.map((acc) => (
+                    {sortByRolePriority(accounts).map((acc) => (
                       <button
                         key={acc.id}
                         type="button"
@@ -1097,7 +1155,7 @@ export function WorkspaceApp() {
                             className="h-2.5 w-2.5 rounded-full"
                             style={{ backgroundColor: acc.avatarColor }}
                           />
-                          {acc.name}
+                          {formatRoleFirst(acc)}
                         </div>
                         <div className="mt-0.5 text-[10.5px] text-[#666C68]">
                           账号：{acc.username} / 密码：123
@@ -1405,8 +1463,8 @@ export function WorkspaceApp() {
               className="h-2 w-2 rounded-full"
               style={{ backgroundColor: effectiveUser?.avatarColor || "#4E9A7F" }}
             />
-            <span className="max-w-[92px] truncate">
-              {effectiveUser ? effectiveUser.name.split("（")[0] : "登录"}
+            <span className="max-w-[140px] truncate">
+              {effectiveUser ? formatRoleFirst(effectiveUser) : "登录"}
             </span>
             <LogIn className="h-3 w-3 opacity-80" />
           </button>
@@ -1414,7 +1472,7 @@ export function WorkspaceApp() {
       </header>
 
       {/* Pure-Text Minimalist Step Hint Pill (NO auto-execution; all steps performed manually) */}
-      {project?.projectKind === "walkthrough" && (
+      {isShuangxiWalkthroughProject(project) && project && (
         <WalkthroughBar
           project={project}
           currentStepIndex={walkthroughStep}
@@ -1995,6 +2053,11 @@ export function WorkspaceApp() {
                     data: { briefVersionId: project.activeBriefVersionId },
                   })
                 }
+                onSwitchToLead={
+                  realUser && (realUser.role === "designer" || realUser.role === "lead")
+                    ? () => handleSimulateRole("lead")
+                    : undefined
+                }
                 questionOptionId={questionOptionId}
                 onClearQuestionOption={() => setQuestionOptionId(null)}
               />
@@ -2102,7 +2165,7 @@ export function WorkspaceApp() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
-                  {accounts.map((acc) => (
+                  {sortByRolePriority(accounts).map((acc) => (
                     <button
                       key={acc.id}
                       type="button"
@@ -2118,7 +2181,7 @@ export function WorkspaceApp() {
                           className="h-2.5 w-2.5 rounded-full"
                           style={{ backgroundColor: acc.avatarColor }}
                         />
-                        {acc.name}
+                        {formatRoleFirst(acc)}
                       </div>
                       <div className="mt-0.5 text-[10.5px] text-[#666C68]">
                         账号：{acc.username} / 密码：123
@@ -2233,19 +2296,13 @@ export function WorkspaceApp() {
               </div>
             )}
 
-            {/* 3. MEMBERS & VISIBILITY SCOPE MODAL (#05 — grouped by visibility, no English role IDs) */}
+            {/* 3. MEMBERS & VISIBILITY SCOPE MODAL (#05 — grouped by visibility, role first then name) */}
             {activeModal.name === "members" && project && (() => {
-              const roleLabelMap: Record<Role, string> = {
-                designer: "包装设计师",
-                lead: "项目负责人",
-                marketer: "市场策略",
-                client: "客户代表",
-              };
-              const fullMembers = project.members.filter(
-                (m) => m.visibleScope !== "stage2_shared_only"
+              const fullMembers = sortByRolePriority(
+                project.members.filter((m) => m.visibleScope !== "stage2_shared_only")
               );
-              const sharedOnlyMembers = project.members.filter(
-                (m) => m.visibleScope === "stage2_shared_only"
+              const sharedOnlyMembers = sortByRolePriority(
+                project.members.filter((m) => m.visibleScope === "stage2_shared_only")
               );
               const renderMemberRow = (m: (typeof project.members)[number]) => (
                 <div
@@ -2253,11 +2310,11 @@ export function WorkspaceApp() {
                   className="flex items-center justify-between rounded-xl border border-[#E5E1D8] bg-[#FAF9F6] px-3 py-2"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-[#25302C]">
-                      {m.name.replace(/[（(][^）)]*[）)]/g, "").trim() || m.name}
+                    <span className="rounded border border-[#E5E1D8] bg-white px-1.5 py-0.5 text-[10.5px] font-semibold text-[#285C50]">
+                      {ROLE_LABEL_MAP[m.role] || m.title}
                     </span>
-                    <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-[#5B625E] border border-[#E5E1D8]">
-                      {roleLabelMap[m.role] || m.title}
+                    <span className="font-semibold text-[#25302C]">
+                      {extractPersonName(m.name)}
                     </span>
                     {m.revoked && (
                       <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
@@ -2438,20 +2495,47 @@ export function WorkspaceApp() {
               </div>
             )}
 
-            {/* 6. IMPORT MATERIAL (#11:正文置顶，固定字段标签，去掉系统腔) */}
+                {/* 6. IMPORT MATERIAL (#11:正文置顶，固定字段标签，去掉系统腔) */}
             {activeModal.name === "import_material" && (
               <div className="space-y-3 text-xs">
                 <div>
-                  <div className="mb-1 flex items-center justify-between">
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
                     <label className="font-semibold text-[#25302C]">调研原文（必填）</label>
-                    <button
-                      type="button"
-                      onClick={() => fillSampleForActiveModal()}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#D8D3C8] bg-[#FAF9F6] px-2 py-0.5 text-[10.5px] font-medium text-[#4C524E] hover:border-[#285C50] hover:text-[#285C50]"
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      使用当前案例示例
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1">
+                      {isShuangxiWalkthroughProject(project) && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => fillSampleForActiveModal("part1")}
+                            className="rounded-md border border-[#E5E1D8] bg-white px-2 py-0.5 text-[10px] text-[#5B625E] hover:border-[#285C50] hover:text-[#285C50]"
+                          >
+                            品牌与纸面
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => fillSampleForActiveModal("part2")}
+                            className="rounded-md border border-[#E5E1D8] bg-white px-2 py-0.5 text-[10px] text-[#5B625E] hover:border-[#285C50] hover:text-[#285C50]"
+                          >
+                            模拟市场调研
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => fillSampleForActiveModal("part3")}
+                            className="rounded-md border border-[#E5E1D8] bg-white px-2 py-0.5 text-[10px] text-[#5B625E] hover:border-[#285C50] hover:text-[#285C50]"
+                          >
+                            模拟报价打样
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => fillSampleForActiveModal("merged")}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#D8D3C8] bg-[#FAF9F6] px-2 py-0.5 text-[10.5px] font-medium text-[#4C524E] hover:border-[#285C50] hover:text-[#285C50]"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        使用当前案例示例
+                      </button>
+                    </div>
                   </div>
                   <textarea
                     rows={5}
@@ -2487,6 +2571,7 @@ export function WorkspaceApp() {
                       title: matTitle,
                       content: matContent,
                       sourceUrl: matUrl,
+                      sourceTitle: matUrl || matTitle || "平台资料助手导入",
                     });
                     if (res?.materialId) {
                       setSelectedNodeIds([`n_${res.materialId}`]);
@@ -2559,16 +2644,63 @@ export function WorkspaceApp() {
                   />
                 </div>
 
-                <div className="flex items-center justify-end">
-                  <button
-                    type="button"
-                    onClick={() => fillSampleForActiveModal("A")}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#D8D3C8] bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-medium text-[#4C524E] hover:border-[#285C50] hover:text-[#285C50]"
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    使用当前案例示例
-                  </button>
-                </div>
+                {isShuangxiWalkthroughProject(project) ? (
+                  <div className="space-y-1.5 rounded-xl border border-[#E5E1D8] bg-[#FAF9F6] p-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10.5px] font-semibold text-[#5B625E]">
+                        当前案例 4 份参考样例（点选切换标题与图）
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => fillSampleForActiveModal()}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#D8D3C8] bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#4C524E] hover:border-[#285C50] hover:text-[#285C50]"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        使用当前案例示例
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {SHUANGXI_REFERENCES.map((preset) => {
+                        const isPicked = refImgUrl === preset.imageUrl;
+                        return (
+                          <button
+                            key={preset.key}
+                            type="button"
+                            onClick={() => fillSampleForActiveModal(preset.key)}
+                            className={`rounded-lg border px-2 py-1 text-left text-[10.5px] font-medium transition ${
+                              isPicked
+                                ? "border-[#285C50] bg-[#EDF5F1] text-[#285C50]"
+                                : "border-[#E5E1D8] bg-white text-[#4C524E] hover:border-[#B9D2C1]"
+                            }`}
+                          >
+                            {preset.chipLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {(() => {
+                      const activePreset = SHUANGXI_REFERENCES.find(
+                        (r) => r.imageUrl === refImgUrl
+                      );
+                      return activePreset ? (
+                        <p className="text-[10.5px] leading-relaxed text-[#5B625E]">
+                          {activePreset.directionNote}
+                        </p>
+                      ) : null;
+                    })()}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-end">
+                    <button
+                      type="button"
+                      onClick={() => fillSampleForActiveModal("A")}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#D8D3C8] bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-medium text-[#4C524E] hover:border-[#285C50] hover:text-[#285C50]"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      使用当前案例示例
+                    </button>
+                  </div>
+                )}
 
                 <button
                   type="button"
@@ -2850,6 +2982,26 @@ export function WorkspaceApp() {
                     </button>
                   </div>
 
+                  {isShuangxiWalkthroughProject(project) && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10.5px] text-[#6B706C]">快捷选例：</span>
+                      {SHUANGXI_OPTIONS_V1.map((preset) => (
+                        <button
+                          key={preset.code}
+                          type="button"
+                          onClick={() => fillSampleForActiveModal(preset.code)}
+                          className={`rounded-md border px-2 py-0.5 text-[10.5px] font-medium transition ${
+                            optImgUrl === preset.imageUrl
+                              ? "border-[#285C50] bg-[#EDF5F1] text-[#285C50]"
+                              : "border-[#E5E1D8] bg-white text-[#4C524E] hover:border-[#B9D2C1]"
+                          }`}
+                        >
+                          {preset.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   <div>
                     <label className="mb-1 block font-semibold text-[#25302C]">方案名称</label>
                     <input
@@ -2892,6 +3044,12 @@ export function WorkspaceApp() {
               const optionTasks = project.revisionTasks.filter(
                 (t) => t.optionId === (targetOption?.id || v2OptionId)
               );
+              const isShuangxiProj = isShuangxiWalkthroughProject(project);
+              const hasV2Sample = isShuangxiProj
+                ? isShuangxiChunchuangOption(project, targetOption)
+                : project.id === "proj_shanlan_tea" &&
+                  targetOption?.code === "A" &&
+                  /素瓷/.test(targetOption?.name || "");
 
               return (
                 <div className="space-y-3 text-xs">
@@ -2903,6 +3061,8 @@ export function WorkspaceApp() {
                       value={v2OptionId}
                       onChange={(e) => {
                         setV2OptionId(e.target.value);
+                        setV2ImgUrl("");
+                        setV2Summary("");
                         setV2LinkedTasks([]);
                       }}
                       className="w-full rounded-lg border border-[#DAD5C9] bg-white px-2.5 py-1.5"
@@ -2972,15 +3132,21 @@ export function WorkspaceApp() {
                         }}
                       />
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => fillSampleForActiveModal()}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#D8D3C8] bg-[#FAF9F6] px-2.5 py-1.5 text-[11px] font-medium text-[#4C524E] hover:border-[#285C50] hover:text-[#285C50]"
-                      title="填入当前演示项目的示例新版图与说明"
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      使用当前案例示例
-                    </button>
+                    {hasV2Sample ? (
+                      <button
+                        type="button"
+                        onClick={() => fillSampleForActiveModal()}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#D8D3C8] bg-[#FAF9F6] px-2.5 py-1.5 text-[11px] font-medium text-[#4C524E] hover:border-[#285C50] hover:text-[#285C50]"
+                        title="填入当前演示项目的示例新版图与说明"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        使用当前案例示例
+                      </button>
+                    ) : (
+                      <span className="text-[11px] text-amber-800">
+                        {SHUANGXI_V2.noSampleMessage}
+                      </span>
+                    )}
                   </div>
 
                   <div>
@@ -3132,19 +3298,65 @@ export function WorkspaceApp() {
               </div>
             )}
 
-            {/* 13. SIDE-BY-SIDE VERSION COMPARISON MODAL (PRD 9.2) */}
+            {/* 13. SIDE-BY-SIDE VERSION COMPARISON MODAL (PRD 9.2 + V1/V2 Score Delta) */}
             {activeModal.name === "compare_versions" && project && (() => {
               const opt = project.options.find((o) => o.id === activeModal.data?.optionId);
               if (!opt) return null;
               const vOld = opt.versions[0];
               const vNew = opt.versions[opt.versions.length - 1];
               const relatedTasks = project.revisionTasks.filter((t) => t.optionId === opt.id);
+
+              // Find scored snapshots for vOld and vNew across all review sessions
+              const findScoreForVersion = (versionId: string) => {
+                for (let i = project.reviewSessions.length - 1; i >= 0; i--) {
+                  const rev = project.reviewSessions[i];
+                  const snap = rev.scoreResultSnapshots.find(
+                    (s) => s.id === rev.activeScoreResultSnapshotId
+                  );
+                  if (!snap) continue;
+                  const found = snap.results.find(
+                    (r) => r.optionId === opt.id && r.optionVersionId === versionId
+                  );
+                  if (found) {
+                    const rule = project.ruleVersions.find((rv) => rv.id === snap.ruleVersionId);
+                    return { roundCode: rev.code, result: found, rule };
+                  }
+                }
+                return null;
+              };
+              const oldScoreInfo = findScoreForVersion(vOld.id);
+              const newScoreInfo =
+                vNew.id !== vOld.id ? findScoreForVersion(vNew.id) : null;
+              const compareRule = newScoreInfo?.rule || oldScoreInfo?.rule || activeRule;
+              const totalDelta =
+                oldScoreInfo?.result.computed.weightedScore !== null &&
+                oldScoreInfo?.result.computed.weightedScore !== undefined &&
+                newScoreInfo?.result.computed.weightedScore !== null &&
+                newScoreInfo?.result.computed.weightedScore !== undefined
+                  ? Math.round(
+                      (newScoreInfo.result.computed.weightedScore -
+                        oldScoreInfo.result.computed.weightedScore) *
+                        10
+                    ) / 10
+                  : null;
+
               return (
                 <div className="space-y-3 text-xs">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-xl border border-[#E5E1D8] p-2.5">
-                      <div className="mb-1.5 font-bold text-[#5A615D]">
-                        旧版：{opt.name} {vOld.label}
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#5A615D]">
+                          旧版：{opt.name} {vOld.label}
+                        </span>
+                        {oldScoreInfo && (
+                          <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10.5px] font-bold text-[#434946]">
+                            {oldScoreInfo.result.computed.displayScore}
+                            {oldScoreInfo.result.computed.weightedScore !== null ? " 分" : ""}
+                            {oldScoreInfo.result.computed.rank
+                              ? ` · #${oldScoreInfo.result.computed.rank}`
+                              : ""}
+                          </span>
+                        )}
                       </div>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -3155,8 +3367,23 @@ export function WorkspaceApp() {
                       <p className="mt-1.5 text-[10.5px] text-[#6B706C]">{vOld.sourceNote}</p>
                     </div>
                     <div className="rounded-xl border-2 border-[#285C50] p-2.5">
-                      <div className="mb-1.5 font-bold text-[#285C50]">
-                        新版：{opt.name} {vNew.label}
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#285C50]">
+                          新版：{opt.name} {vNew.label}
+                        </span>
+                        {newScoreInfo ? (
+                          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10.5px] font-bold text-emerald-900">
+                            {newScoreInfo.result.computed.displayScore}
+                            {newScoreInfo.result.computed.weightedScore !== null ? " 分" : ""}
+                            {newScoreInfo.result.computed.rank
+                              ? ` · #${newScoreInfo.result.computed.rank}`
+                              : ""}
+                          </span>
+                        ) : (
+                          <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                            待同规则复评
+                          </span>
+                        )}
                       </div>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -3169,6 +3396,93 @@ export function WorkspaceApp() {
                       </p>
                     </div>
                   </div>
+
+                  {/* V1 vs V2 Quantitative Score Comparison */}
+                  {(oldScoreInfo || newScoreInfo) && compareRule && (
+                    <div className="space-y-2 rounded-xl border border-[#E5E1D8] bg-[#FAF9F6] p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-[#25302C]">
+                          {vOld.label} → {vNew.label} 量化评分对比（规则 {compareRule.code}）
+                        </span>
+                        {totalDelta !== null ? (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                              totalDelta > 0
+                                ? "bg-emerald-100 text-emerald-800"
+                                : totalDelta < 0
+                                  ? "bg-rose-100 text-rose-800"
+                                  : "bg-stone-200 text-stone-700"
+                            }`}
+                          >
+                            综合分 {oldScoreInfo?.result.computed.displayScore} →{" "}
+                            {newScoreInfo?.result.computed.displayScore}（
+                            {totalDelta > 0 ? `+${totalDelta}` : totalDelta} 分）
+                          </span>
+                        ) : (
+                          <span className="text-[10.5px] text-[#6B706C]">
+                            发起同规则复评后自动生成 V1 → V2 五维分差与排名变化
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                        {compareRule.criteria.map((crit) => {
+                          const cOld = oldScoreInfo?.result.criterionScores.find(
+                            (x) => x.criterionId === crit.id
+                          );
+                          const cNew = newScoreInfo?.result.criterionScores.find(
+                            (x) => x.criterionId === crit.id
+                          );
+                          const oldVal =
+                            cOld && cOld.status === "scored" && cOld.score !== null
+                              ? cOld.score
+                              : null;
+                          const newVal =
+                            cNew && cNew.status === "scored" && cNew.score !== null
+                              ? cNew.score
+                              : null;
+                          const delta =
+                            oldVal !== null && newVal !== null ? newVal - oldVal : null;
+                          return (
+                            <div
+                              key={crit.id}
+                              className="flex items-center justify-between rounded-lg border border-[#EAE6DD] bg-white px-2.5 py-1.5 text-[11px]"
+                            >
+                              <span className="text-[#434946]">
+                                {crit.name}
+                                <span className="ml-1 text-[10px] text-[#8A908C]">
+                                  {crit.weight}%
+                                </span>
+                              </span>
+                              <span className="flex items-center gap-1.5 font-semibold">
+                                <span className="text-[#6B706C]">
+                                  {oldVal !== null ? `${oldVal}` : "待验"}
+                                </span>
+                                <span className="text-[#9A9E9A]">→</span>
+                                <span className="text-[#25302C]">
+                                  {newScoreInfo
+                                    ? newVal !== null
+                                      ? `${newVal}`
+                                      : "待验"
+                                    : "待评"}
+                                </span>
+                                {delta !== null && delta !== 0 && (
+                                  <span
+                                    className={`rounded px-1 text-[10px] ${
+                                      delta > 0
+                                        ? "bg-emerald-100 text-emerald-800"
+                                        : "bg-rose-100 text-rose-800"
+                                    }`}
+                                  >
+                                    {delta > 0 ? `+${delta}` : delta}
+                                  </span>
+                                )}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {relatedTasks.length > 0 && (
                     <div className="space-y-1.5 rounded-xl bg-[#FAF9F6] p-2.5">

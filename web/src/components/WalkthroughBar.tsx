@@ -25,7 +25,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStepDef[] = [
     stage: "stage1",
     shortTitle: "需求整理",
     hintText:
-      "点击画布 Brief 卡 → 点「使用当前案例示例」→ 点击「整理为需求草稿」查看需求拆解与待补资料",
+      "点击画布 Brief 卡 → 点「使用当前案例示例」或按 Alt+F → 点「整理为需求草稿」核对 55×75mm、35% 警语区与已补齐的模拟规格（确认无阻塞缺失）",
     isDone: (p) =>
       p.briefVersions.some((b) => b.items.length > 0 && b.items.some((i) => i.confirmed)),
   },
@@ -34,7 +34,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStepDef[] = [
     stage: "stage1",
     shortTitle: "调研选词",
     hintText:
-      "点底部「添加到画布 → 导入调研资料」导入原文 → 右侧识别后勾选并点击「添加所选词到画布」",
+      "点底部「添加 → 导入调研资料」导入品牌元素、模拟市场调研与供应商打样反馈 → 右侧识别后勾选并添加到画布",
     isDone: (p) => p.keywords.length > 0,
   },
   {
@@ -50,7 +50,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStepDef[] = [
     stage: "stage1",
     shortTitle: "视觉转译",
     hintText:
-      "点底部「添加到画布 → 添加参考图」上传图片 → 收藏图中细节为元素 → 框选元素点「组合为设计方向」",
+      "点「添加 → 添加参考图」依次选取 01 囍字与春窗/叠绢/玉兰三张纸面参考 → 收藏元素并「组合为设计方向」",
     isDone: (p) => p.references.length > 0 && p.visualDirections.length > 0,
   },
   {
@@ -58,7 +58,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStepDef[] = [
     stage: "stage1",
     shortTitle: "提交评审",
     hintText:
-      "添加新方案后，框选要参评的方案卡片，点击「提交方案至多方评审」进入阶段二",
+      "导入 A 春窗、B 叠绢、C 玉兰三套首轮 V1 方案，框选后点击「提交至多方评审」进入阶段二",
     isDone: (p) => p.submissions.filter((s) => s.status === "active").length >= 2,
   },
   {
@@ -66,7 +66,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStepDef[] = [
     stage: "stage2",
     shortTitle: "量化评分",
     hintText:
-      "切至阶段二 → 查看雷达图、综合排名与评分依据；负责人可在右侧展开「调整权重」重新计算",
+      "切至阶段二 → 确认资料已满足评审要求 → 负责人确认 5 维权重并评分，查看完整雷达图与百分制综合排名",
     isDone: (p) => p.reviewSessions.some((r) => r.scoreResultSnapshots.length > 0),
   },
   {
@@ -74,7 +74,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStepDef[] = [
     stage: "stage2",
     shortTitle: "评论转任务",
     hintText:
-      "按 C 键在方案图上标点评论并发布 → 在气泡或右侧「讨论」中点「转任务」，并到「共识与分歧」归纳",
+      "按 C 在方案图上标点评论（或右侧「讨论」发评）→ 点「转任务」生成修改项，并在「共识与分歧」归纳",
     isDone: (p) => p.comments.length > 0 && p.revisionTasks.length > 0,
   },
   {
@@ -82,7 +82,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStepDef[] = [
     stage: "stage2",
     shortTitle: "对比新旧版",
     hintText:
-      "点击右上角「上传修改版」→ 选图或点「使用当前案例示例」上传第 2 版 → 点方案卡「对比」看新旧差异",
+      "点右上角「上传修改版」为「A 春窗」上传 V2 → 点方案卡「对比」查看图文差异，并发起同规则复评查看 V1→V2 评分与排名提升",
     isDone: (p) => p.options.some((o) => o.versions.length >= 2),
   },
 ];

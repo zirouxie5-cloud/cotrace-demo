@@ -9,6 +9,12 @@ import {
 } from "@/lib/ai";
 import { getAuthContext } from "@/lib/auth";
 import { computeScoresAndRankings, validateRuleWeights } from "@/lib/scoring";
+import { autoResolveCoveredGaps, getBlockingGapTitlesForBrief } from "@/lib/gapUtils";
+import {
+  SHUANGXI_BRIEF,
+  SHUANGXI_MATERIALS,
+  isShuangxiWalkthroughProject,
+} from "@/lib/shuangxiCase";
 import {
   canCommentStage2,
   canConfirmDecisions,
@@ -79,6 +85,25 @@ function addNodeToActiveCanvas(
     cv.edges.push(edge);
   }
   cv.updatedAt = new Date().toISOString();
+}
+
+function syncBriefGapsAndOpenRules(project: Project, targetBriefId?: string) {
+  const brief = project.briefVersions.find(
+    (b) => b.id === (targetBriefId || project.activeBriefVersionId)
+  );
+  if (!brief) return { newlyResolvedCount: 0, remainingBlocking: 0 };
+  const { gaps, newlyResolvedCount } = autoResolveCoveredGaps(brief, project.materials);
+  brief.gaps = gaps;
+  const blockingTitles = getBlockingGapTitlesForBrief(brief);
+  for (const rev of project.reviewSessions) {
+    if (rev.status === "closed") continue;
+    const rule = project.ruleVersions.find((r) => r.id === rev.ruleVersionId);
+    if (rule) {
+      rule.briefVersionId = brief.id;
+      rule.infoGaps = blockingTitles;
+    }
+  }
+  return { newlyResolvedCount, remainingBlocking: blockingTitles.length };
 }
 
 export async function POST(
@@ -386,6 +411,7 @@ export async function POST(
           };
           project.briefVersions.push(newBrief);
           project.activeBriefVersionId = draftId;
+          syncBriefGapsAndOpenRules(project, draftId);
           const s1 = getActiveCanvas(project, "stage1");
           if (s1) {
             const bNode = s1.nodes.find((n) => n.cardType === "brief");
@@ -472,7 +498,12 @@ export async function POST(
               const bNode2 = s2SaveBriefCanvas.nodes.find((n) => n.cardType === "brief");
               if (bNode2) bNode2.entityId = newId;
             }
-            eventSummary = `发布新版 ${newBv.label}，下游对象已标记「依据更新/待检查」`;
+            const gapSync = syncBriefGapsAndOpenRules(project, newId);
+            eventSummary = `发布新版 ${newBv.label}${
+              gapSync.newlyResolvedCount > 0
+                ? `（已自动消除 ${gapSync.newlyResolvedCount} 项待确认提示）`
+                : "，下游对象已标记「依据更新/待检查」"
+            }`;
           } else {
             if (payload.visualSpec) {
               current.visualSpec = payload.visualSpec;
@@ -501,8 +532,231 @@ export async function POST(
               current.confirmedBy = user.id;
               current.confirmedAt = now;
             }
-            eventSummary = `更新了 ${current.label}`;
+            const gapSync = syncBriefGapsAndOpenRules(project, current.id);
+            eventSummary = `更新了 ${current.label}${
+              gapSync.newlyResolvedCount > 0
+                ? `（已自动消除 ${gapSync.newlyResolvedCount} 项待确认提示）`
+                : ""
+            }`;
           }
+          break;
+        }
+
+        case "resolve_brief_gap": {
+          if (!canWriteStage1(project, user)) {
+            throw new Error("FORBIDDEN:无权更新待补充资料状态");
+          }
+          const brief = project.briefVersions.find(
+            (b) => b.id === (payload.briefVersionId || project.activeBriefVersionId)
+          );
+          if (!brief) throw new Error("NOT_FOUND:Brief 不存在");
+          const gap = brief.gaps.find((g) => g.id === payload.gapId);
+          if (!gap) throw new Error("NOT_FOUND:待补充项不存在");
+          gap.resolved = payload.resolved !== false;
+          if (typeof payload.resolutionNote === "string" && payload.resolutionNote.trim()) {
+            gap.resolutionNote = payload.resolutionNote.trim();
+          } else if (gap.resolved && !gap.resolutionNote) {
+            gap.resolutionNote = "已补充资料并确认消除";
+          }
+          syncBriefGapsAndOpenRules(project, brief.id);
+          eventSummary = gap.resolved
+            ? `已补充并消除待确认项「${gap.title}」`
+            : `重新打开待确认项「${gap.title}」`;
+          break;
+        }
+
+        case "supplement_shuangxi_demo_data": {
+          if (!canWriteStage1(project, user)) {
+            throw new Error("FORBIDDEN:仅设计师或负责人可补齐演示资料");
+          }
+          if (!isShuangxiWalkthroughProject(project)) {
+            throw new Error("BAD_REQUEST:仅双喜·春天演示案例支持一键补齐模拟演示资料");
+          }
+          const brief = project.briefVersions.find((b) => b.id === project.activeBriefVersionId);
+          if (!brief) throw new Error("NOT_FOUND:当前项目暂无 Brief");
+
+          // 1. Non-destructively fill the 5 simulated Brief specs on visualSpec
+          const prevSpec = brief.visualSpec || {
+            whiteModelImageUrl: SHUANGXI_BRIEF.visualSpec.whiteModelImageUrl,
+            whiteModelCaption: SHUANGXI_BRIEF.visualSpec.whiteModelCaption,
+            noticeTitle: SHUANGXI_BRIEF.visualSpec.noticeTitle,
+            noticeSummary: SHUANGXI_BRIEF.visualSpec.noticeSummary,
+            noticeImageUrl: SHUANGXI_BRIEF.visualSpec.noticeImageUrl,
+            designElementsTitle: SHUANGXI_BRIEF.visualSpec.designElementsTitle,
+            designElementsImageUrl: SHUANGXI_BRIEF.visualSpec.designElementsImageUrl,
+            fields: { ...SHUANGXI_BRIEF.suggestedFields },
+          };
+          brief.visualSpec = {
+            ...prevSpec,
+            noticeSummary: SHUANGXI_BRIEF.visualSpec.noticeSummary,
+            designElementsTitle: SHUANGXI_BRIEF.visualSpec.designElementsTitle,
+            fields: {
+              category: prevSpec.fields.category || SHUANGXI_BRIEF.suggestedFields.category,
+              audience: prevSpec.fields.audience || SHUANGXI_BRIEF.suggestedFields.audience,
+              priceBand: SHUANGXI_BRIEF.suggestedFields.priceBand,
+              competitorBenchmark:
+                prevSpec.fields.competitorBenchmark ||
+                SHUANGXI_BRIEF.suggestedFields.competitorBenchmark,
+              mandatoryElements: SHUANGXI_BRIEF.suggestedFields.mandatoryElements,
+              dimensions: prevSpec.fields.dimensions || SHUANGXI_BRIEF.suggestedFields.dimensions,
+            },
+          };
+
+          // 2. Append missing simulated Brief items without deleting existing ones
+          const existingItemText = brief.items.map((i) => `${i.title} ${i.content}`).join("\n");
+          const demoBriefItems: Omit<BriefItem, "id">[] = [
+            {
+              category: "constraint",
+              title: "价格带与材料预算（25元/包 · 单盒上限1.2元·模拟演示数据）",
+              content:
+                "【模拟演示数据】定位模拟零售价 25 元/包，单盒包装材料与工艺总成本上限 1.2 元，作为本轮市场与生产可行性评估依据。",
+              constraintType: "hard",
+              sourceText: "模拟零售价 25 元/包；模拟单盒包装成本上限 1.2 元（演示数据）。",
+              sourceType: "manual",
+              confirmed: true,
+              confirmedBy: user.id,
+              confirmedAt: now,
+              visibility: "shared",
+            },
+            {
+              category: "brand",
+              title: "正式字标文件已提供（双喜/囍字/春天Spring·模拟演示数据）",
+              content:
+                "【模拟演示数据】客户已提供双喜、囍字、春天 Spring 标准字矢量文件，所有方案沿用同一字标与图形关系。",
+              constraintType: "hard",
+              sourceText: "模拟客户已提供双喜、囍字、春天 Spring 标准字文件。",
+              sourceType: "manual",
+              confirmed: true,
+              confirmedBy: user.id,
+              confirmedAt: now,
+              visibility: "shared",
+            },
+            {
+              category: "constraint",
+              title: "背面及侧面内容清单与排版要求已确认（模拟演示数据）",
+              content:
+                "【模拟演示数据】客户已确认背面信息清单、条码位及侧面标注排版要求，本轮正面方案可正常进入五维评审。",
+              constraintType: "hard",
+              sourceText: "模拟客户已确认背面及侧面信息清单与排版要求。",
+              sourceType: "manual",
+              confirmed: true,
+              confirmedBy: user.id,
+              confirmedAt: now,
+              visibility: "shared",
+            },
+            {
+              category: "constraint",
+              title: "印刷标准与工艺要求已提供（模拟演示数据）",
+              content:
+                "【模拟演示数据】客户已提供专色印刷标准、烫金细线（≥0.25 mm）与纸面压纹工艺要求（仅作演示评审依据，非真实印前或法规认证）。",
+              constraintType: "hard",
+              sourceText: "模拟客户已提供印刷标准与工艺要求（演示数据）。",
+              sourceType: "manual",
+              confirmed: true,
+              confirmedBy: user.id,
+              confirmedAt: now,
+              visibility: "shared",
+            },
+          ];
+
+          for (const item of demoBriefItems) {
+            const alreadyCovered =
+              (item.title.includes("25元/包") && /25\s*元.*1\.2\s*元/.test(existingItemText)) ||
+              (item.title.includes("正式字标") && /标准字矢量文件|标准字文件已提供/.test(existingItemText)) ||
+              (item.title.includes("背面及侧面") && /背面.*信息清单.*已确认/.test(existingItemText)) ||
+              (item.title.includes("印刷标准") && /印刷标准与工艺要求/.test(existingItemText));
+            if (!alreadyCovered) {
+              brief.items.push({ ...item, id: uid("bi") });
+            }
+          }
+
+          // Update rawSourceText note if it still ended with "仍待确认"
+          if (!/25\s*元\/包/.test(brief.rawSourceText || "")) {
+            brief.rawSourceText = SHUANGXI_BRIEF.rawDemandText;
+          }
+
+          const confirmedCountNow = brief.items.filter((i) => i.confirmed).length;
+          if (confirmedCountNow > 0) {
+            brief.status =
+              confirmedCountNow === brief.items.length ? "confirmed" : "partially_confirmed";
+            brief.confirmedBy = brief.confirmedBy || user.id;
+            brief.confirmedAt = brief.confirmedAt || now;
+          }
+
+          // 3. Add clearly labeled simulated Market Research & Production Feasibility materials if absent
+          const allMatText = project.materials.map((m) => `${m.title} ${m.content}`).join("\n");
+          const grpBriefSupp = getActiveCanvas(project, "stage1")?.groups.find(
+            (g) => g.id === "grp_brief"
+          );
+          const baseX = grpBriefSupp ? grpBriefSupp.x + 670 : 700;
+          const baseY = grpBriefSupp ? grpBriefSupp.y + 44 : 108;
+
+          const extraMaterials = [
+            {
+              needed: !/市场.*调研|客群偏好调研|模拟样本/.test(allMatText),
+              preset: SHUANGXI_MATERIALS.part2,
+            },
+            {
+              needed: !/供应商报价|打样反馈|模拟报价/.test(allMatText),
+              preset: SHUANGXI_MATERIALS.part3,
+            },
+          ];
+
+          let addedMaterialsCount = 0;
+          for (const em of extraMaterials) {
+            if (!em.needed) continue;
+            const matId = uid("mat");
+            const mat: MaterialCard = {
+              id: matId,
+              projectId,
+              title: em.preset.title,
+              content: em.preset.content,
+              sourceUrl: em.preset.sourceUrl,
+              sourceTitle: em.preset.sourceUrl,
+              sourceVerified: false,
+              entry: "manual",
+              briefVersionId: brief.id,
+              visibility: "shared",
+              highlights: [],
+              recognitionStatus: "idle",
+              createdBy: user.id,
+              createdAt: now,
+            };
+            project.materials.push(mat);
+            addedMaterialsCount += 1;
+            addNodeToActiveCanvas(project, "stage1", {
+              id: `n_${matId}`,
+              cardType: "material",
+              entityId: matId,
+              x: baseX,
+              y: baseY + ((project.materials.length - 1) % 3) * 145,
+              w: 300,
+              groupId: "grp_brief",
+            });
+          }
+
+          // Ensure a clear non-blocking supplementary note exists once all blocking gaps are cleared
+          const gapSync = syncBriefGapsAndOpenRules(project, brief.id);
+          if (
+            !brief.gaps.some(
+              (g) => !g.resolved && (g.impact === "supplementary" || /补充参考|不影响本轮/.test(g.title))
+            )
+          ) {
+            brief.gaps.push({
+              id: uid("gap"),
+              title: "大货量产前实物色差复核与正式法规签样（补充参考，不影响本轮评审）",
+              description:
+                "当前 7 项前置与调研/打样资料已补齐为【模拟演示数据】，已满足本轮五维评审要求；正式量产前仍需完成真实印厂追色签样与法规复核（非阻塞补充项）。",
+              severity: "unconfirmed",
+              impact: "supplementary",
+              resolved: false,
+            });
+          }
+          syncBriefGapsAndOpenRules(project, brief.id);
+
+          resultData.addedMaterialsCount = addedMaterialsCount;
+          resultData.newlyResolvedCount = gapSync.newlyResolvedCount;
+          eventSummary = `已补齐双喜·春天模拟演示资料（自动消除 ${gapSync.newlyResolvedCount} 项待确认提示，新增 ${addedMaterialsCount} 份模拟调研/生产资料，未重置现有项目进度）`;
           break;
         }
 
@@ -547,8 +801,14 @@ export async function POST(
             w: 300,
             groupId: "grp_brief",
           });
+          const matGapSync = syncBriefGapsAndOpenRules(project);
           resultData.materialId = matId;
-          eventSummary = `导入了调研资料「${mat.title}」`;
+          resultData.newlyResolvedCount = matGapSync.newlyResolvedCount;
+          eventSummary = `导入了调研资料「${mat.title}」${
+            matGapSync.newlyResolvedCount > 0
+              ? `（自动消除 ${matGapSync.newlyResolvedCount} 项待确认提示）`
+              : ""
+          }`;
           break;
         }
 
@@ -1396,8 +1656,7 @@ export async function POST(
               briefVersionId: project.activeBriefVersionId,
               criteria: defaultCriteria,
               hardConstraints: hardFromBrief,
-              infoGaps:
-                activeBrief?.gaps.filter((g) => !g.resolved).map((g) => g.title) || [],
+              infoGaps: getBlockingGapTitlesForBrief(activeBrief),
               createdBy: user.id,
               createdAt: now,
             });

@@ -11,6 +11,12 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import type { Role, StageId } from "@/lib/types";
+import {
+  SHUANGXI_PROJECT_META,
+  isLegacyWalkthroughProject,
+  isShuangxiWalkthroughProject,
+} from "@/lib/shuangxiCase";
+import { formatRoleFirst } from "@/lib/roleDisplay";
 
 interface SafeUser {
   id: string;
@@ -53,10 +59,10 @@ interface ProjectHubProps {
 }
 
 const MEMBER_AVATARS = [
-  { label: "林", bg: "#2F6F5E", title: "林浅 · 包装设计师" },
-  { label: "周", bg: "#2B4C7E", title: "周明远 · 项目负责人" },
-  { label: "陈", bg: "#9A5B25", title: "陈思羽 · 市场策略" },
-  { label: "沈", bg: "#6B4C7A", title: "沈青禾 · 客户代表" },
+  { label: "林", bg: "#2F6F5E", title: "包装设计师 · 林浅" },
+  { label: "周", bg: "#2B4C7E", title: "项目负责人 · 周明远" },
+  { label: "陈", bg: "#9A5B25", title: "市场策略 · 陈思羽" },
+  { label: "沈", bg: "#6B4C7A", title: "客户代表 · 沈青禾" },
 ];
 
 const STATUS_META: Record<string, { label: string; dot: string }> = {
@@ -68,13 +74,14 @@ const STATUS_META: Record<string, { label: string; dot: string }> = {
 };
 
 function getProjectPresentation(p: ProjectHubItem) {
-  if (p.projectKind === "walkthrough" || p.id === "proj_walkthrough_yuzu") {
+  if (isShuangxiWalkthroughProject(p)) {
     const hasProgress = p.optionCount > 0 || p.reviewCount > 0;
     return {
-      title: "双喜·春天 (Spring) 72mm 女士香烟",
-      subtitle: "20–40 岁都市女士拟物包装探索与评审",
-      coverUrl: "/demo/shuangxi-spring-a-v2.png",
-      coverBg: "from-[#FAF5F6] to-[#F1EAEB]",
+      title: SHUANGXI_PROJECT_META.title,
+      subtitle: SHUANGXI_PROJECT_META.subtitle,
+      coverUrl: SHUANGXI_PROJECT_META.coverUrl,
+      coverBg: "bg-gradient-to-b from-[#E1D8D6] via-[#E5DCDB] to-[#E9E0DF]",
+      featherEdges: true,
       badge: "演示项目",
       badgeCls: "bg-[#285C50]/90 text-white",
       meta: hasProgress
@@ -83,6 +90,26 @@ function getProjectPresentation(p: ProjectHubItem) {
       hasProgress,
       isWalkthrough: true,
       isShowcase: false,
+      isLegacy: false,
+    };
+  }
+  if (isLegacyWalkthroughProject(p)) {
+    const hasProgress = p.optionCount > 0 || p.reviewCount > 0;
+    return {
+      title: "双喜·春天（旧版历史进度）",
+      subtitle: "保留的旧版演练历史进度与评论记录，与新版演示相互独立",
+      coverUrl: "/demo/shuangxi-spring-a-v1.png",
+      coverBg: "bg-white",
+      featherEdges: false,
+      badge: "历史进度",
+      badgeCls: "bg-[#6B706C]/85 text-white",
+      meta: hasProgress
+        ? `${p.optionCount} 套方案 · ${p.reviewCount} 轮评审`
+        : "历史记录",
+      hasProgress,
+      isWalkthrough: false,
+      isShowcase: false,
+      isLegacy: true,
     };
   }
   if (p.projectKind === "showcase" || p.id === "proj_shanlan_tea") {
@@ -90,20 +117,23 @@ function getProjectPresentation(p: ProjectHubItem) {
       title: "山岚清韵 · 东方冷泡茶礼盒",
       subtitle: "夏季冷泡茶礼盒候选方案与多方评审",
       coverUrl: "/demo/option-a-v1.svg",
-      coverBg: "from-[#F3F5F7] to-[#E4EAEF]",
+      coverBg: "bg-gradient-to-b from-[#F5F3EE] to-[#E4E1D8]",
+      featherEdges: false,
       badge: "演示项目",
       badgeCls: "bg-[#25302C]/85 text-white",
       meta: `${p.optionCount} 套方案 · ${p.reviewCount} 轮评审`,
       hasProgress: true,
       isWalkthrough: false,
       isShowcase: true,
+      isLegacy: false,
     };
   }
   return {
     title: p.name,
     subtitle: p.description || "包装设计协同项目",
     coverUrl: "/demo/brief-white-model.svg",
-    coverBg: "from-[#F7F5F0] to-[#ECE8DE]",
+    coverBg: "bg-gradient-to-b from-[#FAFAFA] to-[#F1F0EC]",
+    featherEdges: false,
     badge: "自建项目",
     badgeCls: "bg-white/90 text-[#4C524E]",
     meta:
@@ -113,6 +143,7 @@ function getProjectPresentation(p: ProjectHubItem) {
     hasProgress: p.optionCount > 0 || p.reviewCount > 0,
     isWalkthrough: false,
     isShowcase: false,
+    isLegacy: false,
   };
 }
 
@@ -135,7 +166,7 @@ export function ProjectHub({
     () =>
       projects.filter(
         (p) =>
-          !(isClient && (p.projectKind === "walkthrough" || p.id === "proj_walkthrough_yuzu"))
+          !(isClient && (isShuangxiWalkthroughProject(p) || isLegacyWalkthroughProject(p)))
       ).length,
     [projects, isClient]
   );
@@ -143,16 +174,18 @@ export function ProjectHub({
   const visibleProjects = useMemo(() => {
     const ordered = [...projects].sort((a, b) => {
       const rank = (p: ProjectHubItem) =>
-        p.projectKind === "walkthrough" || p.id === "proj_walkthrough_yuzu"
+        isShuangxiWalkthroughProject(p)
           ? 0
           : p.projectKind === "showcase" || p.id === "proj_shanlan_tea"
             ? 1
-            : 2;
+            : isLegacyWalkthroughProject(p)
+              ? 3
+              : 2;
       return rank(a) - rank(b);
     });
 
     return ordered.filter((p) => {
-      if (isClient && (p.projectKind === "walkthrough" || p.id === "proj_walkthrough_yuzu")) {
+      if (isClient && (isShuangxiWalkthroughProject(p) || isLegacyWalkthroughProject(p))) {
         return false;
       }
       if (statusFilter === "in_progress" && p.status === "delivered") return false;
@@ -211,7 +244,7 @@ export function ProjectHub({
               className="h-2 w-2 rounded-full"
               style={{ backgroundColor: user?.avatarColor || "#668A78" }}
             />
-            <span>{user ? user.name.split("（")[0] : "登录"}</span>
+            <span>{user ? formatRoleFirst(user) : "登录"}</span>
             <LogIn className="h-3.5 w-3.5 opacity-75" />
           </button>
         </div>
@@ -345,10 +378,10 @@ export function ProjectHub({
                   >
                     {/* 16:10 Packaging Studio Cover Preview */}
                     <div
-                      className={`relative aspect-[16/10] w-full overflow-hidden border-b border-[#EFECE4] bg-gradient-to-br ${pres.coverBg} p-6`}
+                      className={`relative aspect-[16/10] w-full overflow-hidden border-b border-[#EFECE4] ${pres.coverBg}`}
                     >
                       <span
-                        className={`absolute top-3.5 left-3.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-medium backdrop-blur-xs ${pres.badgeCls}`}
+                        className={`absolute top-3.5 left-3.5 z-10 rounded-full px-2.5 py-0.5 text-[10.5px] font-medium backdrop-blur-xs ${pres.badgeCls}`}
                       >
                         {pres.badge}
                       </span>
@@ -358,7 +391,17 @@ export function ProjectHub({
                         <img
                           src={pres.coverUrl}
                           alt={pres.title}
-                          className="h-full max-h-[210px] w-auto object-contain drop-shadow-sm"
+                          style={
+                            pres.featherEdges
+                              ? {
+                                  WebkitMaskImage:
+                                    "linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%)",
+                                  maskImage:
+                                    "linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%)",
+                                }
+                              : undefined
+                          }
+                          className="h-full w-full object-contain"
                         />
                       </div>
                     </div>
