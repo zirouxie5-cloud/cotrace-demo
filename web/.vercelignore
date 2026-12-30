@@ -1,0 +1,6 @@
+node_modules
+.next
+data/db.json
+public/uploads
+.env.local
+*.log

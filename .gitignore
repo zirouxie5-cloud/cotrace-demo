@@ -1,0 +1,23 @@
+# Dependencies & build artifacts
+node_modules/
+web/node_modules/
+web/.next/
+web/out/
+
+# Local runtime database (contains local API keys — NEVER commit!)
+web/data/
+*.tmp
+
+# Local ad-hoc user uploads
+web/public/uploads/
+
+# Environment & Vercel local config
+.env
+.env*.local
+.vercel/
+
+# OS / Editor / TS cache
+.DS_Store
+Thumbs.db
+*.log
+*.tsbuildinfo

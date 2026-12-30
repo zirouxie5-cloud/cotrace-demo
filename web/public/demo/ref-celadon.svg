@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EEF2EE"/>
+      <stop offset="100%" stop-color="#D7E2DA"/>
+    </linearGradient>
+    <linearGradient id="vase" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C8DDD2"/>
+      <stop offset="55%" stop-color="#9EB9AC"/>
+      <stop offset="100%" stop-color="#769586"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bg1)"/>
+  <circle cx="480" cy="110" r="90" fill="#FFFFFF" opacity="0.45"/>
+  <path d="M0 370 Q180 330 360 365 T640 345 L640 480 L0 480 Z" fill="#C4D4C9" opacity="0.6"/>
+  <ellipse cx="265" cy="392" rx="110" ry="18" fill="#5D7468" opacity="0.22"/>
+  <path d="M235 125 L295 125 L302 165 C338 205 348 295 318 378 L212 378 C182 295 192 205 228 165 Z" fill="url(#vase)" stroke="#6B8779" stroke-width="2"/>
+  <ellipse cx="265" cy="125" rx="30" ry="8" fill="#DDEBE3" stroke="#6B8779" stroke-width="1.5"/>
+  <path d="M235 195 C255 210 278 245 268 335" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.45"/>
+  <rect x="415" y="165" width="145" height="190" rx="8" fill="#FAF8F4" stroke="#D5D0C5" stroke-width="1.5"/>
+  <line x1="445" y1="205" x2="530" y2="205" stroke="#364B41" stroke-width="2"/>
+  <text x="487" y="255" text-anchor="middle" font-family="serif" font-size="24" fill="#2A3C34" letter-spacing="6">天青</text>
+  <text x="487" y="286" text-anchor="middle" font-family="serif" font-size="13" fill="#6E7C74" letter-spacing="4">SONG CELADON</text>
+  <rect x="442" y="312" width="24" height="24" rx="4" fill="#9EB9AC"/>
+  <rect x="475" y="312" width="24" height="24" rx="4" fill="#F4F1EA" stroke="#CCC6B8"/>
+  <rect x="508" y="312" width="24" height="24" rx="4" fill="#2A3C34"/>
+  <text x="36" y="44" font-family="sans-serif" font-size="14" fill="#475A50" font-weight="600">视觉参考 01 · 宋代青瓷釉色与克制留白</text>
+</svg>

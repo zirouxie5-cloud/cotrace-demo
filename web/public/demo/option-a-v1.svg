@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <defs>
+    <linearGradient id="stageBgA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F5F3EE"/>
+      <stop offset="100%" stop-color="#E4E1D8"/>
+    </linearGradient>
+    <linearGradient id="boxFrontA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF9F5"/>
+      <stop offset="100%" stop-color="#EAE6DC"/>
+    </linearGradient>
+    <linearGradient id="sleeveA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7B9B8C"/>
+      <stop offset="100%" stop-color="#587769"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#stageBgA)"/>
+  <ellipse cx="320" cy="410" rx="195" ry="24" fill="#303834" opacity="0.16"/>
+  <!-- Main Box -->
+  <polygon points="150,120 420,120 420,392 150,392" fill="url(#boxFrontA)" stroke="#CFC9BC" stroke-width="2"/>
+  <polygon points="420,120 492,94 492,364 420,392" fill="#D5D0C3" stroke="#BEB8AA" stroke-width="2"/>
+  <polygon points="150,120 222,94 492,94 420,120" fill="#F1EFE8" stroke="#CFC9BC" stroke-width="2"/>
+  <!-- Celadon Belly Band -->
+  <polygon points="150,248 420,248 420,322 150,322" fill="url(#sleeveA)"/>
+  <polygon points="420,248 492,222 492,296 420,322" fill="#466255"/>
+  <!-- Embossed Mountain Folding Lines -->
+  <path d="M172 222 L238 174 L298 214 L356 164 L402 204" fill="none" stroke="#C5BEB0" stroke-width="2"/>
+  <path d="M172 234 L240 190 L298 226 L356 180 L402 216" fill="none" stroke="#D8D2C6" stroke-width="1.5"/>
+  <!-- Vertical Brand Seal -->
+  <rect x="262" y="142" width="46" height="92" rx="4" fill="#2A3E35"/>
+  <text x="285" y="172" text-anchor="middle" font-family="serif" font-size="18" fill="#F2EAD9">山</text>
+  <text x="285" y="196" text-anchor="middle" font-family="serif" font-size="18" fill="#F2EAD9">岚</text>
+  <text x="285" y="220" text-anchor="middle" font-family="serif" font-size="18" fill="#F2EAD9">清</text>
+  <!-- Band Typography -->
+  <text x="285" y="282" text-anchor="middle" font-family="serif" font-size="20" fill="#F8F5EE" letter-spacing="6">东方冷泡茶</text>
+  <text x="285" y="305" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#D5E4DC" letter-spacing="3">COLD BREW TEA · 6 × 5g</text>
+  <!-- Inner Bottle Silhouette hint -->
+  <rect x="520" y="176" width="66" height="196" rx="18" fill="#DDE8E1" stroke="#89A496" stroke-width="2"/>
+  <rect x="536" y="156" width="34" height="20" rx="4" fill="#587769"/>
+  <text x="553" y="274" text-anchor="middle" font-family="serif" font-size="13" fill="#2E453B">清</text>
+  <text x="553" y="294" text-anchor="middle" font-family="serif" font-size="13" fill="#2E453B">韵</text>
+  <text x="28" y="40" font-family="sans-serif" font-size="13" fill="#525B56" font-weight="600">方案 A · 「素瓷折扇」极简东方礼盒（V1）</text>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <defs>
+    <linearGradient id="bgB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EDF0EA"/>
+      <stop offset="100%" stop-color="#D9E0D4"/>
+    </linearGradient>
+    <linearGradient id="boxB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3E5C4D"/>
+      <stop offset="100%" stop-color="#273D32"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bgB)"/>
+  <ellipse cx="320" cy="410" rx="190" ry="22" fill="#25362D" opacity="0.18"/>
+  <!-- Deep Green Kraft Box -->
+  <polygon points="160,115 430,115 430,392 160,392" fill="url(#boxB)" stroke="#23372D" stroke-width="2"/>
+  <polygon points="430,115 496,90 496,365 430,392" fill="#1F3229" stroke="#1A2B23" stroke-width="2"/>
+  <polygon points="160,115 226,90 496,90 430,115" fill="#4D6E5D" stroke="#365143" stroke-width="2"/>
+  <!-- Die-cut Arch Window revealing Kraft Tea Pouches -->
+  <path d="M225,295 L225,205 A70,70 0 0,1 365,205 L365,295 Z" fill="#EFE7D6" stroke="#C8B999" stroke-width="3"/>
+  <!-- Mountain silhouette inside window -->
+  <path d="M227,293 L227,250 Q260,218 295,248 T363,242 L363,293 Z" fill="#8EAD9B" opacity="0.75"/>
+  <path d="M227,293 L227,268 Q272,240 318,266 T363,262 L363,293 Z" fill="#5D7D6C" opacity="0.85"/>
+  <circle cx="324" cy="184" r="14" fill="#E3C78F"/>
+  <!-- Title at bottom -->
+  <text x="295" y="336" text-anchor="middle" font-family="serif" font-size="22" fill="#F2EAD9" letter-spacing="6">山岚清韵</text>
+  <text x="295" y="362" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#A9C1B3" letter-spacing="3">NATURE WINDOW · 冷泡鲜萃礼盒</text>
+  <text x="28" y="40" font-family="sans-serif" font-size="13" fill="#3B4D43" font-weight="600">方案 B · 「青峦透窗」自然肌理镂空盒（V1）</text>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <defs>
+    <linearGradient id="stageBgA2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6F4EF"/>
+      <stop offset="100%" stop-color="#E3E0D6"/>
+    </linearGradient>
+    <linearGradient id="boxFrontA2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FCFBF8"/>
+      <stop offset="100%" stop-color="#ECE8DF"/>
+    </linearGradient>
+    <linearGradient id="sleeveA2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6A8D7D"/>
+      <stop offset="100%" stop-color="#48695B"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#stageBgA2)"/>
+  <ellipse cx="320" cy="410" rx="200" ry="24" fill="#303834" opacity="0.16"/>
+  <polygon points="146,116 424,116 424,394 146,394" fill="url(#boxFrontA2)" stroke="#CFC9BC" stroke-width="2"/>
+  <polygon points="424,116 496,90 496,366 424,394" fill="#D5D0C3" stroke="#BEB8AA" stroke-width="2"/>
+  <polygon points="146,116 218,90 496,90 424,116" fill="#F2F0E9" stroke="#CFC9BC" stroke-width="2"/>
+  <!-- Refined Wider Band with Clearer Contrast & Flavor Badge -->
+  <polygon points="146,238 424,238 424,334 146,334" fill="url(#sleeveA2)"/>
+  <polygon points="424,238 496,212 496,308 424,334" fill="#385448"/>
+  <!-- Crisp Gold Foil Trim -->
+  <line x1="146" y1="242" x2="424" y2="242" stroke="#DFC79A" stroke-width="2"/>
+  <line x1="146" y1="330" x2="424" y2="330" stroke="#DFC79A" stroke-width="2"/>
+  <!-- Embossed Mountain Folding Lines -->
+  <path d="M168 214 L236 168 L296 208 L356 158 L404 198" fill="none" stroke="#B7AF9F" stroke-width="2.2"/>
+  <!-- Larger Vertical Seal -->
+  <rect x="256" y="132" width="58" height="96" rx="4" fill="#23372E" stroke="#DFC79A" stroke-width="1.5"/>
+  <text x="285" y="164" text-anchor="middle" font-family="serif" font-size="20" fill="#F6EEDD">山</text>
+  <text x="285" y="190" text-anchor="middle" font-family="serif" font-size="20" fill="#F6EEDD">岚</text>
+  <text x="285" y="216" text-anchor="middle" font-family="serif" font-size="20" fill="#F6EEDD">清</text>
+  <!-- Stronger Shelf Visibility Typography -->
+  <text x="285" y="274" text-anchor="middle" font-family="serif" font-size="24" fill="#FFFFFF" font-weight="600" letter-spacing="6">高山白露冷泡茶</text>
+  <rect x="218" y="288" width="134" height="24" rx="12" fill="#DFC79A"/>
+  <text x="285" y="305" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#23372E" font-weight="700">3分钟冰萃 · 0糖0香精</text>
+  <!-- Single-piece eco insert note -->
+  <rect x="178" y="352" width="214" height="24" rx="4" fill="#EFECE3" stroke="#D5CFC1"/>
+  <text x="285" y="368" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#4E5B53">一体式卡纸内托 · 100% 可回收环保结构</text>
+  <text x="28" y="40" font-family="sans-serif" font-size="13" fill="#2B5946" font-weight="600">方案 A · 「素瓷折扇」货架层级与环保结构优化版（V2）</text>
+</svg>

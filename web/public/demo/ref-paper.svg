@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <defs>
+    <linearGradient id="paperBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F3EA"/>
+      <stop offset="100%" stop-color="#E7DEC8"/>
+    </linearGradient>
+    <pattern id="grain" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="6" r="1" fill="#B7AA92" opacity="0.35"/>
+      <circle cx="17" cy="14" r="1.2" fill="#A7997E" opacity="0.28"/>
+      <path d="M2 20 Q12 17 22 21" stroke="#C7BA9F" stroke-width="0.6" fill="none" opacity="0.4"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="480" fill="url(#paperBg)"/>
+  <rect width="640" height="480" fill="url(#grain)"/>
+  <rect x="72" y="84" width="240" height="316" rx="10" fill="#FBF8F1" stroke="#D2C6AF" stroke-width="2"/>
+  <path d="M112 225 Q150 155 192 215 T272 195" fill="none" stroke="#C9B99B" stroke-width="3"/>
+  <path d="M112 252 Q155 190 198 242 T272 224" fill="none" stroke="#DFD4BE" stroke-width="2.5"/>
+  <path d="M112 278 Q160 225 204 268 T272 254" fill="none" stroke="#B7A484" stroke-width="2"/>
+  <rect x="132" y="114" width="120" height="38" rx="4" fill="none" stroke="#8C7756" stroke-width="1.5"/>
+  <text x="192" y="139" text-anchor="middle" font-family="serif" font-size="16" fill="#5D4D37" letter-spacing="4">肌理压纹</text>
+  <rect x="356" y="108" width="212" height="122" rx="8" fill="#EFE8D8" stroke="#CBBFA8" stroke-width="1.5"/>
+  <text x="462" y="162" text-anchor="middle" font-family="serif" font-size="22" fill="#433829" letter-spacing="5">再生棉纸</text>
+  <text x="462" y="190" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#7D6F5B">FSC 环保特种纸 · 350g 压凹触感</text>
+  <rect x="356" y="256" width="212" height="122" rx="8" fill="#32473E"/>
+  <text x="462" y="312" text-anchor="middle" font-family="serif" font-size="20" fill="#E6D5B4" letter-spacing="5">哑金微烫</text>
+  <text x="462" y="340" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#B7C8BF">低饱和暖金 · 克制标识层级</text>
+  <text x="36" y="44" font-family="sans-serif" font-size="14" fill="#5D4D37" font-weight="600">视觉参考 02 · 手工棉纸压纹与山岚折线工艺</text>
+</svg>

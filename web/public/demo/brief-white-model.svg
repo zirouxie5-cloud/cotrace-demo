@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 420" width="320" height="420">
+  <defs>
+    <linearGradient id="wmBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAFAFA"/>
+      <stop offset="100%" stop-color="#F1F0EC"/>
+    </linearGradient>
+    <linearGradient id="boxFront" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#F3F2EE"/>
+      <stop offset="100%" stop-color="#E7E5DF"/>
+    </linearGradient>
+    <linearGradient id="boxSide" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#DCDAD3"/>
+      <stop offset="100%" stop-color="#C9C6BE"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="420" fill="url(#wmBg)"/>
+  <ellipse cx="164" cy="376" rx="108" ry="13" fill="#232624" opacity="0.12"/>
+  <!-- White Rigid Gift Box Mockup (3/4 angle like enterprise white model) -->
+  <polygon points="56,64 218,46 218,358 56,368" fill="url(#boxFront)" stroke="#D5D2CA" stroke-width="1.4"/>
+  <polygon points="218,46 266,64 266,348 218,358" fill="url(#boxSide)" stroke="#C6C3BA" stroke-width="1.4"/>
+  <polygon points="56,64 108,52 266,64 218,46" fill="#F8F7F4" stroke="#DCD9D1" stroke-width="1.2"/>
+  <!-- Lid Split Line -->
+  <line x1="56" y1="126" x2="218" y2="114" stroke="#CCC9C0" stroke-width="1.2"/>
+  <line x1="218" y1="114" x2="266" y2="128" stroke="#BAB7AE" stroke-width="1.2"/>
+  <!-- Mandatory Belly Band / Info Zone Dashed Guide -->
+  <polygon points="56,232 218,224 218,308 56,316" fill="#ECEAE3" opacity="0.72" stroke="#ABA79D" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <polygon points="218,224 266,234 266,302 218,308" fill="#D5D2C9" opacity="0.72" stroke="#9F9B91" stroke-width="1"/>
+  <text x="137" y="264" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#4C524E" font-weight="600">主品名与冷泡卖点区</text>
+  <text x="137" y="284" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#737975">1.5米货架清晰识别腰封</text>
+  <!-- Dimension Callouts -->
+  <line x1="56" y1="388" x2="218" y2="388" stroke="#8C8980" stroke-width="1"/>
+  <line x1="56" y1="383" x2="56" y2="393" stroke="#8C8980" stroke-width="1"/>
+  <line x1="218" y1="383" x2="218" y2="393" stroke="#8C8980" stroke-width="1"/>
+  <text x="137" y="404" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#5D635F">正面宽 168mm × 高 210mm</text>
+  <text x="275" y="210" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#707672" transform="rotate(90 275 210)">侧厚 56mm</text>
+  <text x="16" y="26" font-family="sans-serif" font-size="10.5" fill="#7A7E7B">盒型白模 · 天地盒+腰封</text>
+</svg>

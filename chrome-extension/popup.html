@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CoTrace 合序 · 设计调研采集助手</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <img src="cotrace-icon.svg" alt="CoTrace 合序" width="28" height="28" style="width:28px;height:28px;flex-shrink:0;" />
+        <div>
+          <div class="title">CoTrace 合序 · 调研采集助手</div>
+          <div class="subtitle">设计评审与共创 · 授权划词同步至画布</div>
+        </div>
+      </div>
+      <span id="connBadge" class="badge badge-muted">未连接</span>
+    </header>
+
+    <!-- Step 1: Auth & Target Project -->
+    <section class="card">
+      <div class="row-between">
+        <span class="section-title">1. 平台连接与目标项目</span>
+        <button id="btnConnect" class="btn-small">连接 / 刷新项目</button>
+      </div>
+      <div class="grid-2">
+        <input id="apiBase" type="text" value="http://localhost:3000" placeholder="平台地址" />
+        <input id="authToken" type="text" value="ext_demo_designer_token" placeholder="授权令牌 Token" />
+      </div>
+      <div class="grid-2" style="margin-top: 6px">
+        <select id="projectSelect">
+          <option value="">请先连接加载有写入权限的进行中项目…</option>
+        </select>
+        <select id="groupSelect">
+          <option value="">默认目标分组（阶段一调研区）</option>
+        </select>
+      </div>
+      <div id="briefHint" class="hint-line"></div>
+    </section>
+
+    <!-- Step 2: Capture Selection / Fallback Reader -->
+    <section class="card">
+      <div class="row-between">
+        <span class="section-title">2. 授权采集选段（不抓全站/私密内容）</span>
+        <button id="btnGrab" class="btn-small">抓取网页选中文字</button>
+      </div>
+      <div id="sourceInfo" class="source-meta">来源：尚未抓取网页选段（支持直接粘贴受限网页文字）</div>
+      <textarea
+        id="excerptInput"
+        rows="4"
+        placeholder="在外部网页划选一段可见文本后点击「抓取网页选中文字」，或直接粘贴需要识别的调研文段…"
+      ></textarea>
+      <div class="row-actions">
+        <button id="btnAnalyze" class="btn-primary">结合当前 Brief 识别设计信息</button>
+        <button id="btnClearPageHl" class="btn-ghost">清除网页高亮</button>
+      </div>
+    </section>
+
+    <!-- Step 3: Highlighted Reader & Staging Keywords -->
+    <section id="resultSection" class="card hidden">
+      <div class="row-between">
+        <span class="section-title">3. 选段高亮阅读与人工选词暂存区</span>
+        <span id="pageHlStatus" class="meta-pill"></span>
+      </div>
+
+      <div id="highlightReader" class="reader-box"></div>
+
+      <div id="keywordList" class="kw-list"></div>
+
+      <div class="manual-row">
+        <input id="manualKwText" type="text" placeholder="手动补充未标出的关键词…" />
+        <select id="manualKwCat">
+          <option value="user_need">用户需求</option>
+          <option value="design_trend">设计趋势</option>
+          <option value="opportunity">机会点</option>
+          <option value="concept_keyword" selected>概念关键词</option>
+        </select>
+        <button id="btnAddManual" class="btn-small">添加</button>
+      </div>
+
+      <button id="btnSync" class="btn-sync">同步已选关键词卡至阶段一画布</button>
+    </section>
+
+    <div id="statusBanner" class="status-banner hidden"></div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

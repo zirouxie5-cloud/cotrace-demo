@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "CoTrace 合序 · 设计调研采集助手",
+  "version": "1.2.0",
+  "description": "CoTrace 合序 — AI 辅助设计评审与共创平台浏览器调研采集助手，结合当前项目 Brief 进行授权识别、高亮选词并同步至画布。",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "http://localhost:3000/*",
+    "http://127.0.0.1:3000/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "CoTrace 合序 · 设计调研采集助手"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

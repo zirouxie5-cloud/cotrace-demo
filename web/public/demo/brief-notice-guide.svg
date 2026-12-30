@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 150" width="460" height="150">
+  <rect width="460" height="150" fill="#FFFFFF"/>
+  <!-- Left: Correct Example -->
+  <g transform="translate(26, 12)">
+    <rect x="0" y="0" width="102" height="122" rx="6" fill="#F7F6F1" stroke="#CFCBC1" stroke-width="1.5"/>
+    <rect x="0" y="54" width="102" height="36" fill="#6F9081"/>
+    <text x="51" y="71" text-anchor="middle" font-family="serif" font-size="11" fill="#FFFFFF" font-weight="600">东方冷泡茶</text>
+    <text x="51" y="84" text-anchor="middle" font-family="sans-serif" font-size="7.5" fill="#E3EFE8">3分钟冰萃 · 0糖</text>
+    <rect x="38" y="12" width="26" height="34" rx="2" fill="#2A3E35"/>
+    <text x="51" y="33" text-anchor="middle" font-family="serif" font-size="9" fill="#F2EAD9">山岚</text>
+    <rect x="112" y="14" width="26" height="108" rx="3" fill="#EAE6DC" stroke="#CFCBC1" stroke-width="1"/>
+    <rect x="112" y="54" width="26" height="36" fill="#527163"/>
+    <!-- Height bracket >= 25% -->
+    <line x1="-10" y1="54" x2="-10" y2="90" stroke="#C83E6B" stroke-width="1.2"/>
+    <text x="-14" y="75" text-anchor="end" font-family="sans-serif" font-size="9" fill="#C83E6B" font-weight="700">≥25%</text>
+    <!-- Green Check -->
+    <circle cx="102" cy="116" r="10" fill="#2E9E5B"/>
+    <path d="M97 116 L100.5 119.5 L107 112.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="70" y="136" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#256D43" font-weight="600">字阶清晰 · FSC无塑</text>
+  </g>
+
+  <!-- Right: Wrong Example -->
+  <g transform="translate(248, 12)">
+    <rect x="0" y="0" width="102" height="122" rx="6" fill="#E7E6E2" stroke="#CFCBC1" stroke-width="1.5"/>
+    <rect x="0" y="86" width="102" height="14" fill="#A9B7AF"/>
+    <text x="51" y="96" text-anchor="middle" font-family="sans-serif" font-size="6.5" fill="#55615B">冷泡茶（字号过小）</text>
+    <!-- Glossy plastic glare stripes -->
+    <line x1="12" y1="8" x2="90" y2="70" stroke="#FFFFFF" stroke-width="6" opacity="0.55"/>
+    <line x1="36" y1="8" x2="96" y2="54" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
+    <rect x="112" y="14" width="26" height="108" rx="3" fill="#DCDAD4" stroke="#CFCBC1" stroke-width="1"/>
+    <!-- Red Cross -->
+    <circle cx="102" cy="116" r="10" fill="#D94141"/>
+    <path d="M98 112 L106 120 M106 112 L98 120" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+    <text x="70" y="136" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#B53333" font-weight="600">识别区过窄 / 禁PVC覆膜</text>
+  </g>
+</svg>
